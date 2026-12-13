@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Brain</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0c0e; --panel:#111316; --hover:#16191d; --line:#22262b; --line2:#2d3238;
+    --text:#e9ebee; --soft:#b4b9c1; --mute:#7c838d;
+    --accent:#4fd1a5; --accent-ink:#04201a;
+    --red:#ff7b72; --amber:#e9b44c; --blue:#6cb6ff;
+    --font:"IBM Plex Sans Thai",-apple-system,BlinkMacSystemFont,"SF Pro Text","Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:24px}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+  button,input{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+  .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+  .rail{position:sticky;top:0;height:100vh;padding:22px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:22px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;padding:0 8px}
+  .mark{width:20px;height:20px;border-radius:6px;background:var(--accent)}
+  .rail nav{display:flex;flex-direction:column;gap:2px}
+  .rail a{display:flex;justify-content:space-between;align-items:center;color:var(--soft);text-decoration:none;padding:8px 10px;border-radius:8px;transition:background .15s,color .15s}
+  .rail a:hover{background:var(--hover);color:var(--text)}
+  .rail a b{font-weight:600;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .rail a.hot b{color:var(--red)}
+  .rail .foot{margin-top:auto;color:var(--mute);font-size:12px;padding:0 10px}
+
+  .content{padding:34px 44px 90px;max-width:980px;width:100%}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-bottom:22px;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:26px;letter-spacing:-.02em;font-weight:650}
+  .date{color:var(--mute);margin-top:2px}
+  .kpis{display:flex;gap:26px}
+  .kpi b{display:block;font-size:22px;line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums}
+  .kpi span{color:var(--mute);font-size:12px}
+  .kpi.red b{color:var(--red)} .kpi.amber b{color:var(--amber)} .kpi.green b{color:var(--accent)}
+
+  section{margin-top:34px}
+  .sh{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+  .sh h2{margin:0;font-size:14px;font-weight:650}
+  .sh span{color:var(--mute);font-size:13px}
+  .list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .item+.item{border-top:1px solid var(--line)}
+  .row{display:grid;grid-template-columns:20px 30px minmax(0,1fr) auto 16px;gap:14px;align-items:center;padding:11px 16px;cursor:pointer;transition:background .12s}
+  .row:hover{background:var(--hover)}
+  .t{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .right{display:flex;gap:10px;align-items:center;justify-content:flex-end;white-space:nowrap}
+  .prize{color:var(--accent);font-weight:600;font-size:13px}
+  .chev{color:var(--mute);transition:transform .15s;font-size:12px}
+  .item.open .chev{transform:rotate(90deg)}
+  .badge{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;color:var(--soft);background:var(--hover);border:1px solid var(--line2);font-variant-numeric:tabular-nums}
+  .badge.red{color:var(--red);border-color:#5b2c28;background:#2a1715}
+  .badge.amber{color:var(--amber);border-color:#58461d;background:#272011}
+  .row input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:1.5px solid #4a5159;border-radius:5px;cursor:pointer;display:grid;place-content:center;background:transparent;transition:background .12s,border-color .12s}
+  .row input[type=checkbox]:hover{border-color:var(--accent)}
+  .row input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+  .row input[type=checkbox]:checked::after{content:"";width:8px;height:4px;border:2px solid var(--accent-ink);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+  .item.done .t{text-decoration:line-through;color:var(--mute)}
+  .item.done,.item.skip{opacity:.5}
+  .detail{display:none;padding:2px 16px 16px 80px;color:var(--soft)}
+  .item.open .detail{display:block}
+  .detail p{margin:0 0 8px}
+  .warn{color:var(--amber)}
+  .ai{margin:10px 0;padding:11px 13px;border-radius:9px;background:var(--bg);border:1px solid var(--line);white-space:pre-line;color:var(--soft)}
+  .ai h4{margin:0 0 4px;font-size:12px;color:var(--accent);font-weight:650;letter-spacing:.03em}
+  .acts{display:flex;gap:8px;margin-top:4px}
+  .btn{background:transparent;border:1px solid var(--line2);color:var(--soft);border-radius:8px;padding:5px 12px;font-size:12.5px;cursor:pointer;transition:background .12s,color .12s}
+  .btn:hover{background:var(--hover);color:var(--text)}
+  a.btn{text-decoration:none;display:inline-block}
+  a.btn.go{border-color:#1f5a46;color:var(--accent)}
+  a.btn.go:hover{background:#10241d}
+  .open-link{color:var(--accent);text-decoration:none;font-size:13px;padding:0 2px}
+  .open-link:hover{text-decoration:underline}
+
+  .focus{display:grid;grid-template-columns:1.4fr 1fr 1.2fr;gap:14px;margin-top:22px}
+  .fc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0;transition:border-color .15s,transform .15s}
+  .fc:hover{border-color:var(--line2);transform:translateY(-1px)}
+  .fc h3{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.04em}
+  .big{display:flex;align-items:baseline;gap:8px}
+  .big b{font-size:46px;line-height:1;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .big span{color:var(--soft)}
+  .fc .sub{margin-top:8px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fc .sub small{color:var(--mute)}
+  .ringwrap{display:flex;align-items:center;gap:14px}
+  .ring{width:64px;height:64px;flex:none}
+  .ring text{font:650 15px var(--font);fill:var(--text)}
+  .ringtxt b{display:block;font-size:20px;font-weight:650}
+  .ringtxt span{color:var(--mute);font-size:12.5px}
+  .cal{margin-top:26px}
+  .cal .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .cal .dow{background:#0e1013;color:var(--mute);font-size:11.5px;text-align:center;padding:6px 0}
+  .cell{background:var(--panel);min-height:78px;padding:6px 6px 5px;display:flex;flex-direction:column;gap:3px;min-width:0}
+  .cell.past{background:#0e1013;opacity:.55}
+  .cell .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .cell.today .n{color:var(--accent-ink);background:var(--accent);border-radius:99px;width:20px;height:20px;display:grid;place-items:center;font-weight:650}
+  .pill{font-size:10.5px;line-height:1.25;padding:2px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border-left:2px solid var(--c)}
+  .more{font-size:10.5px;color:var(--mute)}
+  .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--c,var(--mute));background:color-mix(in srgb,var(--c,#8a909a) 14%,transparent)}
+  .ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .empty{padding:16px;color:var(--mute)}
+  .thead{display:grid;grid-template-columns:20px 30px minmax(0,1fr) auto 16px;gap:14px;padding:8px 16px;color:var(--mute);font-size:12px;border-bottom:1px solid var(--line);background:#0e1013}
+  form.add{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+  form.add input{flex:1;min-width:0;background:transparent;border:0;padding:6px 4px}
+  form.add input::placeholder{color:#5d646e} form.add input:focus{outline:none}
+  form.add button{background:var(--hover);border:1px solid var(--line2);border-radius:8px;padding:0 14px;cursor:pointer;color:var(--soft)}
+  form.add button:hover{color:var(--text)}
+  .alert{margin-top:18px;padding:11px 14px;border:1px solid #58461d;background:#272011;color:var(--amber);border-radius:10px}
+  .collapsible>summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline;margin-bottom:10px}
+  .collapsible>summary::-webkit-details-marker{display:none}
+  .collapsible>summary h2{margin:0;font-size:14px;font-weight:650}
+  .collapsible>summary span{color:var(--mute);font-size:13px}
+
+
+  .app{transition:grid-template-columns .2s ease}
+  .app.collapsed{grid-template-columns:64px minmax(0,1fr)}
+  .rail .top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .rail .toggle{background:none;border:1px solid var(--line);border-radius:8px;width:30px;height:30px;color:var(--mute);cursor:pointer;display:grid;place-items:center;flex:none;transition:background .12s,color .12s}
+  .rail .toggle:hover{background:var(--hover);color:var(--text)}
+  .rail .toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .rail a{gap:10px;justify-content:flex-start}
+  .rail a .lb{flex:1}
+  .rail a svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .rail a.on{background:var(--hover);color:var(--text)}
+  .rail a.on svg{color:var(--accent)}
+  .rail .sep{height:1px;background:var(--line);margin:6px 4px}
+  .app.collapsed .rail{padding:22px 10px}
+  .app.collapsed .rail .lb,.app.collapsed .rail a b,.app.collapsed .rail .foot,.app.collapsed .rail .brandname{display:none}
+  .app.collapsed .rail a{justify-content:center;padding:9px 0}
+  .app.collapsed .rail .top{flex-direction:column;gap:14px}
+  [data-view="overview"] [data-v]:not([data-v~="overview"]),
+  [data-view="homework"] [data-v]:not([data-v~="homework"]),
+  [data-view="events"] [data-v]:not([data-v~="events"]),
+  [data-view="todo"] [data-v]:not([data-v~="todo"]){display:none}
+  .pill.gcal{--c:#cbd2db}
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(7,8,10,.94);display:grid;place-items:center;padding:20px;backdrop-filter:blur(8px)}
+  .overlay[hidden]{display:none}
+  .card2{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px}
+  .card2 h2{margin:0;font-size:18px} .card2 .hint{margin:0;color:var(--soft);font-size:13.5px} .card2 .hint a{color:var(--accent)}
+  .card2 input{background:var(--bg);border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:12px 13px;font-size:16px}
+  .card2 input:focus{border-color:var(--accent);outline:none}
+  .card2 .msg{margin:0;min-height:18px;color:var(--amber);font-size:13px}
+  .primary2{background:#f1f2f4;color:#0c0d0f;border-color:#f1f2f4;font-weight:650}
+  .row2{display:flex;gap:8px}
+  .linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font-size:12px;margin-top:4px}
+  .linkbtn:hover{text-decoration:underline}
+  @media (max-width:900px){
+    .focus{grid-template-columns:1fr}
+    .cell{min-height:60px} .pill{font-size:0;padding:0;height:5px;border-left:0;background:var(--c)} .cell .more{display:none}
+    .big b{font-size:38px}
+    .app,.app.collapsed{grid-template-columns:1fr}
+    .rail .toggle,.rail .sep{display:none}
+    .app.collapsed .rail .lb,.app.collapsed .rail a b{display:inline}
+    .rail{position:sticky;height:auto;flex-direction:row;align-items:center;gap:8px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);background:rgba(11,12,14,.92);backdrop-filter:blur(10px);z-index:10;overflow-x:auto}
+    .rail nav{flex-direction:row;gap:2px} .rail a{white-space:nowrap;gap:8px} .rail .foot,.brand span.n{display:none}
+    .content{padding:22px 16px 70px}
+    .kpis{gap:18px}
+    .right .prize{display:none}
+    .detail{padding-left:16px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="rail">
+    <div class="top"><div class="brand"><span class="mark"></span><span class="n brandname">Second Brain</span></div><button class="toggle" id="toggle" aria-label="พับ/เปิดแถบเมนู" title="พับ/เปิดแถบเมนู"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14"/></svg></button></div>
+    <nav id="nav" aria-label="หมวด"></nav>
+    <div class="foot" id="foot"></div>
+  </aside>
+  <main class="content">
+    <div class="top head">
+      <div><h1>วันนี้</h1><div class="date" id="today"></div></div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="focus" id="focus" data-v="overview"></div>
+    <div class="cal" id="cal" data-v="overview"></div>
+    <noscript><div class="alert">หน้านี้ต้องเปิดผ่านเบราว์เซอร์ที่รัน JavaScript ได้ (ลิงก์บนคลาวด์ หรือ http://127.0.0.1:8765/) ถ้าเปิดเป็นรูปจากไฟล์ตรงๆ จะเห็นหน้าว่าง</div></noscript>
+    <div id="page"><div class="empty" id="boot">กำลังโหลด…</div></div>
+  </main>
+</div>
+
+<div id="lock" class="overlay" hidden>
+  <form class="card2"><h2>Second Brain</h2><p class="hint">ใส่รหัสผ่านเพื่อดูข้อมูล (ใส่ครั้งเดียวต่อเครื่อง)</p>
+    <input type="password" autocomplete="current-password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน"><button class="btn primary2">ปลดล็อก</button><p class="msg" role="status"></p></form>
+</div>
+<div id="syncdlg" class="overlay" hidden>
+  <form class="card2"><h2>ซิงก์ข้ามเครื่อง</h2>
+    <p class="hint">สร้างโทเคน GitHub แบบที่มีสิทธิ์ gist อย่างเดียว: <a href="https://github.com/settings/tokens/new?scopes=gist&description=Second%20Brain%20sync" target="_blank" rel="noopener noreferrer">กดที่นี่</a> → ตั้งอายุแบบไม่หมดอายุ → Generate token แล้ววางตรงนี้ (ทำครั้งเดียวต่อเครื่อง)</p>
+    <input type="password" placeholder="ghp_… หรือ github_pat_…" aria-label="โทเคน GitHub"><div class="row2"><button class="btn primary2">บันทึก</button><button type="button" class="btn cancel">ยกเลิก</button></div><p class="msg" role="status"></p></form>
+</div>
+<script>window.addEventListener("error", e => { const p = document.getElementById("page"); if (p && !p.dataset.err) { p.dataset.err = 1; const d = document.createElement("div"); d.className = "alert"; d.textContent = "หน้าเว็บมีข้อผิดพลาด: " + (e.message || "ไม่ทราบสาเหตุ") + " · ลองรีเฟรช"; p.prepend(d); } });</script>
+<script src="sbcrypto.js"></script>
+<script src="data.js"></script>
+<script src="calendar.js"></script>
+<script src="links.js"></script>
+<script>
+let BD = window.BRAIN_DATA || { homework: [], events: [] };
+const GROUPS = [{id:"overdue",title:"เลยกำหนด"},{id:"soon",title:"กำลังจะถึง"},{id:"check",title:"ต้องเช็กเองว่าส่งแล้วหรือยัง",fold:true}];
+const _today = new Date(); _today.setHours(0,0,0,0);
+const _dl = d => d ? Math.round((new Date(d+"T00:00:00") - _today) / 864e5) : null;
+const _grp = h => h.group === "check" ? "check" : (h.d ? (_dl(h.d) < 0 ? "overdue" : "soon") : h.group);
+let DATA = [], SEED = [], CAL = [];
+function setData(bd, cal) {
+  BD = bd; CAL = cal || [];
+  DATA = GROUPS.map(g => ({ ...g, items: (bd.homework || []).filter(h => _grp(h) === g.id) }));
+  SEED = bd.events || [];
+}
+setData(BD, (window.CAL_DATA && window.CAL_DATA.events) || []);
+const PORTFOLIO = ["medical","health","science","research","volunteer","community","leadership","biology","camp","competition"];
+const fits = e => (e.tags||[]).some(t => PORTFOLIO.some(p => t.toLowerCase().includes(p)));
+
+
+// ลิงก์ของ event มาจาก links.js (หรือฟิลด์ links/url ใน data) — ทุกลิงก์ต้องเป็น https
+
+const linksOf = e => (e.links && e.links.length ? e.links : (e.url ? [{l:"เปิดลิงก์",u:e.url}] : ((window.LINKS_DATA || {})[e.id] || []))).filter(x => /^https:\/\//.test(x.u));
+
+const KEY = "trick-brain-v2";
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+// แหล่งเก็บข้อมูล: เปิดบนเครื่อง (127.0.0.1) -> ไฟล์ state.json ผ่าน server.py · เปิดบนเว็บจริง -> Gist ลับที่เข้ารหัส (ซิงก์ทุกเครื่อง ต้องตั้งโทเคนครั้งเดียว) · อย่างอื่น -> เก็บในเบราว์เซอร์นี้
+const IS_LOCAL = location.protocol.startsWith("http") && ["127.0.0.1", "localhost"].includes(location.hostname);
+const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
+const state = {};
+let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
+let sbKey = null, gistId = null, ghToken = null, pushT = null;
+const stripState = o => ({ done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
+function loadInto(raw) {
+  Object.keys(state).forEach(k => delete state[k]);
+  Object.assign(state, raw || {});
+  Object.assign(state, { done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
+  // อัปเดตข้อมูล seed ทุกครั้ง แต่ไม่เอาตัวที่ผู้ใช้ลบไปคืน
+  SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
+    if (i >= 0) state.events[i] = { ...s, going: state.events[i].going }; else if (!state.removed.includes(s.id)) state.events.push({...s}); });
+}
+const save = () => {
+  lsSet(KEY, state);
+  if (!ready) return;
+  const snap = JSON.parse(JSON.stringify(state));
+  if (IS_LOCAL) fetch("/api/state", { method:"POST", headers:{ "Content-Type":"application/json", "X-Brain":"1" }, body: JSON.stringify(snap) }).catch(() => {});
+  else if (IS_PAGES && sbKey && gistId && ghToken) { clearTimeout(pushT); pushT = setTimeout(pushState, 600); }
+};
+loadInto(lsGet(KEY, {}));
+
+const today = new Date(); today.setHours(0,0,0,0);
+const daysLeft = d => d ? Math.round((new Date(d+"T00:00:00") - today) / 864e5) : null;
+const isOpen = e => !e.d || daysLeft(e.d) >= 0;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+
+const ICONS = {
+  flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/>',
+  sigma:'<path d="M18 6H7l6 6-6 6h11"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>',
+  atom:'<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M10 17h4"/>',
+  spark:'<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>',
+  check:'<path d="M5 12l4 4 10-10"/>',
+  home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+};
+const iconEl = (name, color) => { const s = el("span", "ic"); s.style.setProperty("--c", color); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || ICONS.check) + '</svg>'; return s; };
+const SUBJECTS = [["chem","#4fd1a5","flask"],["calc","#6cb6ff","sigma"],["social","#f0a35e","globe"],["uni prep","#e58fb0","cap"],["ไทย","#e9c46a","book"],["phys","#5fd4e8","atom"]];
+const subj = cls => { const c = (cls || "").toLowerCase(); const m = SUBJECTS.find(x => c.includes(x[0])); return m ? { color:m[1], icon:m[2] } : { color:"#8a909a", icon:"check" }; };
+const evStyle = e => e.prize ? { color:"#e9c46a", icon:"trophy" } : (fits(e) ? { color:"#4fd1a5", icon:"spark" } : { color:"#8a909a", icon:"spark" });
+
+function badge(d) {
+  const n = daysLeft(d); if (n === null) return null;
+  const b = el("span", "badge");
+  if (n < 0) { b.textContent = "เลย " + (-n) + " วัน"; b.classList.add("red"); }
+  else if (n === 0) { b.textContent = "วันนี้"; b.classList.add("red"); }
+  else { b.textContent = "อีก " + n + " วัน"; if (n <= 7) b.classList.add("amber"); }
+  return b;
+}
+
+function item({ id, title, meta, d, prize, note, warn, ai, done, skip, onDone, actions, links = [], color = "#8a909a", icon = "check" }) {
+  const it = el("div", "item" + (done ? " done" : "") + (skip ? " skip" : "") + (state.open[id] ? " open" : ""));
+  const row = el("div", "row");
+  const cb = el("input"); cb.type = "checkbox"; cb.checked = !!done; cb.setAttribute("aria-label", "เสร็จแล้ว: " + title);
+  cb.onclick = e => e.stopPropagation(); cb.onchange = e => onDone(e.target.checked);
+  const mid = el("div"); mid.append(el("div", "t", title), el("div", "m", meta));
+  const right = el("div", "right");
+  if (prize) right.append(el("span", "prize", prize));
+  const b = !done && d ? badge(d) : null; if (b) right.append(b);
+  if (links.length) { const a = el("a", "open-link", "เปิด ↗"); a.href = links[0].u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = links[0].l; a.onclick = e => e.stopPropagation(); right.append(a); }
+  row.append(cb, iconEl(icon, color), mid, right, el("span", "chev", "›"));
+  row.onclick = () => { state.open[id] = !state.open[id]; it.classList.toggle("open"); save(); };
+  const det = el("div", "detail");
+  if (note) det.append(el("p", "", note));
+  if (warn) det.append(el("p", "warn", "⚠ " + warn));
+  if (ai) { const a = el("div", "ai"); a.append(el("h4", "", "AI ช่วยยังไง"), document.createTextNode(ai)); det.append(a); }
+  const acts = el("div", "acts");
+  links.forEach(x => { const a = el("a", "btn go", x.l + " ↗"); a.href = x.u; a.target = "_blank"; a.rel = "noopener noreferrer"; acts.append(a); });
+  actions.forEach(([label, fn]) => { const bt = el("button", "btn", label); bt.onclick = fn; acts.append(bt); });
+  det.append(acts);
+  it.append(row, det); return it;
+}
+
+const VIEWS = { overdue:"overview homework", soon:"overview homework", check:"homework", finished:"homework", mine:"todo", money:"events", events:"events" };
+function section(id, title, count, content, sub) {
+  const s = el("section"); s.id = id; s.dataset.v = VIEWS[id] || "";
+  const h = el("div", "sh"); h.append(el("h2", "", title), el("span", "", count)); if (sub) h.append(el("span", "", sub));
+  s.append(h, content); return s;
+}
+function addForm(placeholder, label, onAdd) {
+  const f = el("form", "add"); const i = el("input"); i.placeholder = placeholder; i.setAttribute("aria-label", label);
+  f.append(i, el("button", "", "เพิ่ม"));
+  f.onsubmit = e => { e.preventDefault(); const v = i.value.trim(); if (v) { onAdd(v); save(); render(); } };
+  return f;
+}
+
+function workItem(it) {
+  return item({ ...it, ...subj(it.cls), meta: [it.cls, it.due].filter(Boolean).join(" · "), done: state.done[it.id], skip: state.skip[it.id],
+    onDone: v => { state.done[it.id] = v; save(); render(); },
+    actions: [[state.skip[it.id] ? "เอากลับ" : "ไม่ care", () => { state.skip[it.id] = !state.skip[it.id]; save(); render(); }]] });
+}
+function eventItem(e) {
+  return item({ ...e, ...evStyle(e), links: linksOf(e), meta: e.date, done: e.going, onDone: v => { e.going = v; save(); render(); },
+    actions: [["ลบ", () => { state.removed.push(e.id); state.events = state.events.filter(x => x !== e); save(); render(); }]] });
+}
+
+
+function renderFocus(live) {
+  const all = DATA.flatMap(g => g.items);
+  const next = all.filter(i => live(i) && daysLeft(i.d) !== null && daysLeft(i.d) >= 0).sort((a, b) => a.d.localeCompare(b.d))[0];
+  const evs = state.events.filter(e => isOpen(e) && e.d);
+  const money = evs.filter(e => e.prize && !e.going).sort((a, b) => a.d.localeCompare(b.d))[0];
+  const total = all.length + state.custom.length, doneN = all.filter(i => state.done[i.id]).length + state.custom.filter(i => state.done[i.id]).length;
+  const f = document.getElementById("focus"); f.innerHTML = "";
+
+  const c1 = el("div", "fc"); c1.append(el("h3", "", "งานถัดไป"));
+  if (next) { const n = daysLeft(next.d); const b = el("div", "big"); b.append(el("b", "", String(n)), el("span", "", n === 0 ? "วันนี้" : "วัน")); c1.append(b);
+    const sb = el("div", "sub", next.title); sb.append(el("small", "", "  · " + next.cls)); c1.append(sb); }
+  else c1.append(el("div", "sub", "ไม่มีงานใกล้ถึงกำหนด"));
+
+  const c2 = el("div", "fc"); c2.append(el("h3", "", "ความคืบหน้า"));
+  const pct = total ? Math.round(doneN / total * 100) : 0, R = 26, C = 2 * Math.PI * R;
+  const w = el("div", "ringwrap");
+  w.innerHTML = '<svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + R + '" fill="none" stroke="#22262b" stroke-width="6"/><circle cx="32" cy="32" r="' + R + '" fill="none" stroke="#4fd1a5" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (C * pct / 100) + ' ' + C + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">' + pct + '%</text></svg>';
+  const t = el("div", "ringtxt"); t.append(el("b", "", doneN + " / " + total), el("span", "", "งานที่ติ๊กเสร็จแล้ว")); w.append(t); c2.append(w);
+
+  const c3 = el("div", "fc"); c3.append(el("h3", "", "Hackathon ที่ใกล้ปิดรับ"));
+  if (money) { const n = daysLeft(money.d); const b = el("div", "big"); b.append(el("b", "", String(n)), el("span", "", "วัน")); c3.append(b);
+    const sb = el("div", "sub", money.title); sb.append(el("small", "", "  · " + money.prize)); c3.append(sb); }
+  else c3.append(el("div", "sub", "ยังไม่มี"));
+  f.append(c1, c2, c3);
+}
+
+function renderCal(live) {
+  const days = {};
+  const push = (d, title, color) => { if (!d) return; (days[d] = days[d] || []).push({ title, color }); };
+  DATA.flatMap(g => g.items).filter(live).forEach(i => push(i.d, i.title, subj(i.cls).color));
+  state.events.filter(isOpen).forEach(e => push(e.d, "ปิดรับ: " + e.title, evStyle(e).color));
+  CAL.forEach(x => push(x.d, x.title, "#cbd2db"));
+  const mon = new Date(today); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const root = document.getElementById("cal"); root.innerHTML = "";
+  const h = el("div", "sh"); h.append(el("h2", "", "ปฏิทิน 5 สัปดาห์"), el("span", "", "งาน · วันปิดรับสมัคร · นัดจาก Google Calendar (สีเทา)")); root.append(h);
+  const g = el("div", "grid");
+  ["จ","อ","พ","พฤ","ศ","ส","อา"].forEach(x => g.append(el("div", "dow", x)));
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  for (let i = 0; i < 35; i++) {
+    const d = new Date(mon); d.setDate(mon.getDate() + i);
+    const key = iso(d), items = days[key] || [];
+    const c = el("div", "cell" + (d < today ? " past" : "") + (d.getTime() === today.getTime() ? " today" : ""));
+    c.append(el("div", "n", d.getDate() === 1 || i === 0 ? d.getDate() + "/" + (d.getMonth() + 1) : String(d.getDate())));
+    c.title = items.map(x => x.title).join("\n");
+    items.slice(0, 2).forEach(x => { const p = el("div", "pill", x.title); p.style.setProperty("--c", x.color); c.append(p); });
+    if (items.length > 2) c.append(el("div", "more", "+" + (items.length - 2)));
+    g.append(c);
+  }
+  root.append(g);
+}
+
+const ui = lsGet("trick-brain-ui", { view:"overview", collapsed:false });
+if (!["overview","homework","events","todo"].includes(ui.view)) ui.view = "overview";
+function applyUi() {
+  document.documentElement.dataset.view = ui.view;
+  document.getElementById("app").classList.toggle("collapsed", !!ui.collapsed);
+  lsSet("trick-brain-ui", ui);
+}
+document.getElementById("toggle").onclick = () => { ui.collapsed = !ui.collapsed; applyUi(); };
+applyUi();
+
+function render() {
+  const page = document.getElementById("page"); page.innerHTML = "";
+  const counts = {};
+  const live = i => !state.done[i.id] && !state.skip[i.id];
+
+  DATA.forEach(g => {
+    const list = el("div", "list");
+    g.items.filter(live).forEach(it => list.append(workItem(it)));
+    const open = g.items.filter(live).length;
+    if (!open) list.append(el("div", "empty", "ไม่มีงานค้างในหมวดนี้"));
+    counts[g.id] = open;
+    if (g.fold) {
+      const d = el("details", "collapsible"); const sm = el("summary");
+      sm.append(el("h2", "", g.title), el("span", "", open + " รายการ")); d.append(sm, list);
+      const s = el("section"); s.id = g.id; s.dataset.v = VIEWS[g.id]; s.append(d); page.append(s);
+    } else page.append(section(g.id, g.title, open + " รายการ", list));
+  });
+
+  const fin = DATA.flatMap(g => g.items).filter(i => !live(i));
+  if (fin.length) {
+    const fl = el("div", "list"); fin.forEach(it => fl.append(workItem(it)));
+    const d = el("details", "collapsible"); const sm = el("summary");
+    sm.append(el("h2", "", "เสร็จแล้ว / ข้ามแล้ว"), el("span", "", fin.length + " รายการ · กดติ๊กออกหรือ \"เอากลับ\" เพื่อย้อนคืน")); d.append(sm, fl);
+    const s2 = el("section"); s2.id = "finished"; s2.dataset.v = VIEWS.finished; s2.append(d); page.append(s2);
+  }
+  const custom = el("div", "list");
+  state.custom.forEach(it => custom.append(item({ ...it, meta: it.due, done: state.done[it.id], onDone: v => { state.done[it.id] = v; save(); render(); },
+    actions: [["ลบ", () => { state.custom = state.custom.filter(c => c.id !== it.id); save(); render(); }]] })));
+  custom.append(addForm("เพิ่มงาน เช่น อ่านเคมีบท 7 · ศุกร์", "เพิ่มงาน", v => { const [t, d] = v.split("·").map(x => x.trim());
+    state.custom.push({ id: "c" + Date.now(), title: t, due: d || "" }); }));
+  page.append(section("mine", "งานของฉัน", state.custom.length + " รายการ", custom));
+
+  const evs = state.events.filter(isOpen).sort((a, b) => (a.d||"9").localeCompare(b.d||"9"));
+  const money = evs.filter(e => e.prize), other = evs.filter(e => !e.prize);
+  const ml = el("div", "list"); ml.append(Object.assign(el("div", "thead"), { innerHTML: '<span></span><span></span><span>ชื่องาน</span><span>เงินรางวัล · ปิดรับ</span><span></span>' }));
+  money.forEach(e => ml.append(eventItem(e)));
+  if (!money.length) ml.append(el("div", "empty", "ยังไม่มี"));
+  page.append(section("money", "Hackathon และเงินรางวัล", money.length + " งาน", ml, "เรียงตามวันปิดรับ"));
+
+  const ol = el("div", "list");
+  other.sort((a, b) => fits(b) - fits(a)).forEach(e => ol.append(eventItem(e)));
+  ol.append(addForm("เพิ่ม event เช่น ค่ายแพทย์ · 20 ม.ค. · medical", "เพิ่ม event", v => { const [t, dt, tg] = v.split("·").map(x => x.trim());
+    state.events.push({ id: "e" + Date.now(), title: t, date: dt || "", tags: tg ? tg.split(",").map(x => x.trim()) : [] }); }));
+  page.append(section("events", "กิจกรรมและค่าย", other.length + " งาน", ol, "ที่เข้า portfolio อยู่บนสุด"));
+
+  renderFocus(live); renderCal(live);
+  const urgent = counts.overdue;
+  const hw = counts.overdue + counts.soon + counts.check;
+  const items = [["overview","ภาพรวม","home",counts.overdue,true],["homework","การบ้าน","list",hw],["events","กิจกรรมและ Hackathon","trophy",money.length + other.length],["todo","To-do ของฉัน","check",state.custom.filter(c => !state.done[c.id]).length]];
+  const nav = document.getElementById("nav"); nav.innerHTML = "";
+  items.forEach(([id, label, icon, n, hot]) => {
+    const a = el("a", (ui.view === id ? "on " : "") + (hot && n ? "hot" : "")); a.href = "#" + id; a.title = label;
+    a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[icon] || ICONS.check) + '</svg>';
+    a.append(el("span", "lb", label), el("b", "", String(n)));
+    a.onclick = e => { e.preventDefault(); ui.view = id; applyUi(); render(); window.scrollTo(0, 0); };
+    nav.append(a);
+  });
+
+  const all = DATA.flatMap(g => g.items), soon = all.filter(i => live(i) && daysLeft(i.d) !== null && daysLeft(i.d) >= 0 && daysLeft(i.d) <= 7).length;
+  const doneN = Object.values(state.done).filter(Boolean).length;
+  const k = document.getElementById("kpis"); k.innerHTML = "";
+  [["red", urgent, "เลยกำหนด"], ["amber", soon, "ภายใน 7 วัน"], ["green", doneN, "เสร็จแล้ว"]].forEach(([c, n, l]) => { const d = el("div", "kpi " + c); d.append(el("b", "", String(n)), el("span", "", l)); k.append(d); });
+}
+function renderFoot() {
+  const mode = IS_LOCAL ? "เก็บในไฟล์บนเครื่องนี้" : IS_PAGES ? (ghToken ? "ซิงก์ข้ามเครื่องแล้ว" : "ยังไม่ตั้งซิงก์ข้ามเครื่อง") : "เก็บในเบราว์เซอร์นี้";
+  const f = document.getElementById("foot");
+  f.innerHTML = mode + "<br>อัปเดตล่าสุด: " + (BD.updatedAt || "-");
+  if (IS_PAGES) { const b = el("button", "linkbtn", ghToken ? "เปลี่ยนโทเคนซิงก์" : "ตั้งค่าซิงก์"); b.onclick = openSync; f.append(el("br"), b); }
+  document.querySelectorAll(".alert.data").forEach(x => x.remove());
+  if (BD.alert) { const a = el("div", "alert data", BD.alert); document.querySelector(".head").after(a); }
+}
+document.getElementById("today").textContent = today.toLocaleDateString("th-TH", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+renderFoot();
+render();
+if (IS_LOCAL) {
+  fetch("/state.json", { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null).then(srv => {
+    if (srv && typeof srv === "object") loadInto(srv);   // ไฟล์บนเครื่องเป็นหลัก ทุกเบราว์เซอร์เห็นเหมือนกัน
+    ready = true; save(); render();
+  });
+} else if (IS_PAGES) {
+  bootPages();
+}
+
+// ---------- เว็บจริง: ปลดล็อกด้วยรหัสผ่าน แล้วดึง/ส่งสถานะผ่าน Gist ลับ (เข้ารหัสทั้งคู่)
+const lockEl = () => document.getElementById("lock");
+function askPass(msg) {
+  return new Promise(resolve => {
+    const L = lockEl(); L.hidden = false; L.querySelector(".msg").textContent = msg || "";
+    const f = L.querySelector("form"), i = L.querySelector("input"); i.value = ""; i.focus();
+    f.onsubmit = e => { e.preventDefault(); const v = i.value.trim(); if (v) { L.querySelector(".msg").textContent = "กำลังปลดล็อก…"; resolve(v); } };
+  });
+}
+async function bootPages() {
+  let payload;
+  try { payload = await (await fetch("payload.json", { cache:"no-store" })).json(); }
+  catch (e) { lockEl().hidden = false; lockEl().querySelector(".msg").textContent = "โหลดข้อมูลไม่ได้ ลองรีเฟรชหน้า"; return; }
+  let res = null, pass = lsGet("sb-pass", null);
+  if (pass) { try { res = await SBCrypto.open(pass, payload); } catch (e) { res = null; } }
+  let msg = "";
+  while (!res) {
+    pass = await askPass(msg);
+    try { res = await SBCrypto.open(pass, payload); lsSet("sb-pass", pass); } catch (e) { msg = "รหัสไม่ถูกต้อง ลองใหม่"; }
+  }
+  lockEl().hidden = true;
+  sbKey = res.key; const d = res.data; gistId = d.gistId || null; ghToken = lsGet("sb-token", null);
+  window.LINKS_DATA = d.links || {};
+  setData({ homework:d.homework, events:d.events, updatedAt:d.updatedAt, alert:d.alert }, d.calendar);
+  loadInto(lsGet(KEY, {})); renderFoot(); render();
+  if (gistId) { await pullState(); document.addEventListener("visibilitychange", () => { if (!document.hidden) pullState(); }); }
+  ready = true; render();
+}
+async function pullState() {
+  try {
+    const r = await fetch("https://api.github.com/gists/" + gistId, { headers: ghToken ? { Authorization: "Bearer " + ghToken } : {}, cache:"no-store" });
+    if (!r.ok) return;
+    const g = await r.json(), f = g.files && g.files["state.enc.json"]; if (!f) return;
+    const text = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+    const d = await SBCrypto.decryptJSON(sbKey, JSON.parse(text));
+    if (JSON.stringify(stripState(d)) !== JSON.stringify(stripState(state))) { loadInto(d); lsSet(KEY, state); render(); }
+  } catch (e) {}
+}
+async function pushState() {
+  try {
+    const box = await SBCrypto.encryptJSON(sbKey, stripState(state));
+    await fetch("https://api.github.com/gists/" + gistId, { method:"PATCH",
+      headers:{ Authorization:"Bearer " + ghToken, "Content-Type":"application/json", Accept:"application/vnd.github+json" },
+      body: JSON.stringify({ files:{ "state.enc.json":{ content: JSON.stringify({ v:1, ...box }) } } }) });
+  } catch (e) {}
+}
+function openSync() {
+  const d = document.getElementById("syncdlg"); d.hidden = false;
+  const i = d.querySelector("input"); i.value = ""; i.focus();
+  d.querySelector("form").onsubmit = e => { e.preventDefault(); const v = i.value.trim();
+    if (/^(ghp_|github_pat_|gho_)[A-Za-z0-9_]+$/.test(v)) { ghToken = v; lsSet("sb-token", v); d.hidden = true; renderFoot(); pullState().then(() => { save(); }); }
+    else d.querySelector(".msg").textContent = "โทเคนไม่ถูกต้อง (ต้องขึ้นต้นด้วย ghp_ หรือ github_pat_)"; };
+  d.querySelector(".cancel").onclick = () => { d.hidden = true; };
+}
+</script>
+</body>
+</html>
