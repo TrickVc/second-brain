@@ -239,6 +239,27 @@
   .logrow .at{color:var(--mute);white-space:nowrap}
   .logrow .tx{color:var(--soft)}
   @media (max-width:900px){.logrow{grid-template-columns:1fr;gap:2px}}
+
+  /* ---- round 3: order, pop, mobile tab bar ---- */
+  .content{display:flex;flex-direction:column}
+  .content>.head{order:0}.content>.alert{order:1}.content>.focus{order:2}.content>#page{order:3}.content>#cal{order:4}.content>#log{order:5}.content>noscript{order:9}
+  .item.pop input[type=checkbox]{animation:pop .4s ease}
+  .item.pop{animation:flash .9s ease}
+  .evc.pop{animation:lift .6s ease}
+  @keyframes pop{0%{transform:scale(.55)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
+  @keyframes flash{0%{background:rgba(79,209,165,.28)}100%{background:transparent}}
+  @keyframes lift{0%{transform:scale(1)}35%{transform:scale(1.025)}100%{transform:scale(1)}}
+  @media (max-width:900px){
+    .rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);background:rgba(10,11,14,.92);backdrop-filter:blur(14px);z-index:50;overflow:visible}
+    .rail .top,.rail .foot,.searchbtn{display:none}
+    .rail nav{width:100%;flex-direction:row;justify-content:space-around;gap:0}
+    .rail a{position:relative;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;flex:1;min-width:0;text-align:center;border-radius:12px}
+    .rail a .lb{flex:none;max-width:100%;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rail a svg{width:21px;height:21px}
+    .rail a b{position:absolute;top:1px;right:calc(50% - 32px);background:var(--bg);border:1px solid var(--line2);border-radius:99px;padding:0 5px;font-size:10px;line-height:15px}
+    .rail a.hot b{color:var(--red);border-color:#5b2c28}
+    .content{padding-bottom:96px}
+  }
 </style>
 </head>
 <body>
@@ -350,7 +371,7 @@ const subj = cls => { const c = (cls || "").toLowerCase(); const m = SUBJECTS.fi
 const evStyle = e => e.prize ? { color:"#e9c46a", icon:"trophy" } : (fits(e) ? { color:"#4fd1a5", icon:"spark" } : { color:"#8a909a", icon:"spark" });
 
 const isoDate = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-function markDone(id, v) { state.doneAt = state.doneAt || {}; if (v) state.doneAt[id] = isoDate(new Date()); else delete state.doneAt[id]; }
+function markDone(id, v) { if (v) window._pop = id; state.doneAt = state.doneAt || {}; if (v) state.doneAt[id] = isoDate(new Date()); else delete state.doneAt[id]; }
 function streak() {
   const days = new Set(Object.values(state.doneAt || {})); const d = new Date(today);
   if (!days.has(isoDate(d))) d.setDate(d.getDate() - 1);
@@ -366,7 +387,7 @@ function badge(d) {
 }
 
 function item({ id, title, meta, d, prize, note, warn, ai, done, skip, onDone, actions, links = [], color = "#8a909a", icon = "check" }) {
-  const it = el("div", "item" + (done ? " done" : "") + (skip ? " skip" : "") + (state.open[id] ? " open" : "")); it.dataset.id = id;
+  const it = el("div", "item" + (done ? " done" : "") + (skip ? " skip" : "") + (state.open[id] ? " open" : "")); it.dataset.id = id; if (window._pop === id) it.classList.add("pop");
   const row = el("div", "row");
   const cb = el("input"); cb.type = "checkbox"; cb.checked = !!done; cb.setAttribute("aria-label", "เสร็จแล้ว: " + title);
   cb.onclick = e => e.stopPropagation(); cb.onchange = e => onDone(e.target.checked);
@@ -477,7 +498,7 @@ applyUi();
 
 
 function eventCard(e) {
-  const st = evStyle(e), c = el("div", "evc" + (e.going ? " done" : "")); c.style.setProperty("--c", st.color); c.dataset.id = e.id;
+  const st = evStyle(e), c = el("div", "evc" + (e.going ? " done" : "")); c.style.setProperty("--c", st.color); c.dataset.id = e.id; if (window._pop === e.id) c.classList.add("pop");
   const top = el("div", "evtop"); top.append(iconEl(st.icon, st.color));
   const right = el("div", "evr"); if (fits(e)) right.append(el("span", "ok", "เข้า portfolio"));
   const b = e.going ? null : badge(e.d); if (b) right.append(b); top.append(right); c.append(top);
@@ -488,7 +509,7 @@ function eventCard(e) {
   const foot = el("div", "evf");
   linksOf(e).forEach(x => { const a = el("a", "btn go", x.l + " ↗"); a.href = x.u; a.target = "_blank"; a.rel = "noopener noreferrer"; foot.append(a); });
   const lb = el("label", "going"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!e.going;
-  cb.onchange = ev => { e.going = ev.target.checked; save(); render(); };
+  cb.onchange = ev => { e.going = ev.target.checked; if (e.going) window._pop = e.id; save(); render(); };
   lb.append(cb, document.createTextNode(" สมัคร/ไปแล้ว")); foot.append(lb);
   const del = el("button", "x", "ลบ"); del.onclick = () => { state.removed.push(e.id); state.events = state.events.filter(v => v !== e); save(); render(); };
   foot.append(del); c.append(foot); return c;
@@ -512,7 +533,7 @@ function render() {
     const list = el("div", "list");
     g.items.filter(live).forEach(it => list.append(workItem(it)));
     const open = g.items.filter(live).length;
-    if (!open) list.append(el("div", "empty", "ไม่มีงานค้างในหมวดนี้"));
+    if (!open) list.append(el("div", "empty", g.id === "overdue" ? "ไม่มีงานเลยกำหนด ยอดเยี่ยมมาก 🎉" : g.id === "soon" ? "ยังไม่มีงานใกล้ถึงกำหนด ใจเย็นๆ ได้เลย" : "ไม่มีรายการในหมวดนี้"));
     counts[g.id] = open;
     if (g.fold) {
       const d = el("details", "collapsible"); const sm = el("summary");
@@ -551,7 +572,7 @@ function render() {
   oWrap.append(fl);
   page.append(section("events", "กิจกรรมและค่าย", other.length + " งาน", oWrap, "ที่เข้า portfolio อยู่บนสุด"));
 
-  renderFocus(live); renderCal(live); renderLog();
+  renderFocus(live); renderCal(live); renderLog(); window._pop = null;
   const urgent = counts.overdue;
   const hw = counts.overdue + counts.soon + counts.check;
   const items = [["overview","ภาพรวม","home",counts.overdue,true],["homework","การบ้าน","list",hw],["events","กิจกรรมและ Hackathon","trophy",money.length + other.length],["todo","To-do ของฉัน","check",state.custom.filter(c => !state.done[c.id]).length]];
