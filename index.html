@@ -487,6 +487,9 @@ async function bootPages() {
   let payload;
   try { payload = await (await fetch("payload.json", { cache:"no-store" })).json(); }
   catch (e) { lockEl().hidden = false; lockEl().querySelector(".msg").textContent = "โหลดข้อมูลไม่ได้ ลองรีเฟรชหน้า"; return; }
+  // ลิงก์พิเศษ #k=รหัส -> จำรหัสไว้ในเครื่องนี้แล้วลบออกจากแถบที่อยู่ (ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์)
+  const km = location.hash.match(/^#k=([A-Za-z0-9-]{8,64})$/);
+  if (km) { lsSet("sb-pass", km[1]); history.replaceState(null, "", location.pathname + location.search); }
   let res = null, pass = lsGet("sb-pass", null);
   if (pass) { try { res = await SBCrypto.open(pass, payload); } catch (e) { res = null; } }
   let msg = "";
