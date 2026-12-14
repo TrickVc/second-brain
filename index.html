@@ -593,6 +593,61 @@
   .stsel.st-accepted{color:#5fd4a0;border-color:rgba(95,212,160,.45);background-color:rgba(95,212,160,.1)}
   .stsel.st-rejected{color:#ff8f8f;border-color:rgba(255,107,107,.4);background-color:rgba(255,107,107,.08)}
   .evc .evf .x{margin-left:0 !important}
+  [data-view="projects"] [data-v]:not([data-v~="projects"]){display:none}
+  html:not([data-view="overview"]) #focus,html:not([data-view="overview"]) #week,html:not([data-view="overview"]) #cal{display:none !important}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .pcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:10px;background:#111317;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:16px 18px;min-height:112px;transition:border-color .15s,transform .15s,background .15s}
+  .pcard:hover{border-color:rgba(109,141,255,.5);background:#14171c;transform:translateY(-2px)}
+  .pcard:focus-visible{outline:2px solid #6d8dff;outline-offset:2px}
+  .pcard h3{margin:0;font-size:16px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+  .pcard .pm{display:flex;flex-wrap:wrap;gap:8px 12px;color:var(--mute,#8a919b);font-size:12.5px;margin-top:auto}
+  .pcard.new{border-style:dashed;justify-content:center;align-items:flex-start}
+  .pcard.new span{color:var(--soft);font-size:14px}
+  .pst{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:500;border:1px solid rgba(255,255,255,.12);color:var(--soft);width:fit-content}
+  .pst-active{color:#9db4ff;border-color:rgba(109,141,255,.45);background:rgba(109,141,255,.1)}
+  .pst-joining,.pst-applying{color:#e9c46a;border-color:rgba(233,196,106,.4);background:rgba(233,196,106,.08)}
+  .pst-done,.pst-accepted{color:#5fd4a0;border-color:rgba(95,212,160,.4);background:rgba(95,212,160,.08)}
+  .pnew{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .pnew input,.pnote-new input{flex:1;min-width:160px;background:#0b0c0e;border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:10px 12px;font:16px var(--font)}
+  .pnew input:focus,.pnote-new input:focus{border-color:#6d8dff;outline:none}
+  .pbtn{background:#6d8dff;color:#fff;border:0;border-radius:10px;padding:9px 16px;font:500 13.5px var(--font);cursor:pointer;transition:transform .15s,filter .15s}
+  .pbtn:hover{filter:brightness(1.1)} .pbtn:active{transform:scale(.97)}
+  .pbtn.ghost{background:transparent;border:1px solid var(--line2);color:var(--soft)}
+  .pmsg{color:#e9c46a;font-size:13px;min-height:18px;margin:6px 0 0}
+  .phead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .phead h2{margin:0;font-size:20px} .phead .back{margin-right:4px}
+  .pwrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+  .pnotes{display:flex;flex-direction:column;gap:2px;background:#111317;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:8px}
+  .pnotes button{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 10px;border-radius:8px;color:var(--soft);font-size:13.5px;overflow-wrap:anywhere;transition:background .12s,color .12s}
+  .pnotes button:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .pnotes button.on{background:rgba(109,141,255,.14);color:#fff}
+  .pnotes button:focus-visible{outline:2px solid #6d8dff}
+  .pnote-new{display:flex;gap:6px;padding:6px 2px 2px}
+  .pnote-new input{min-width:0;padding:8px 10px;font-size:14px}
+  .pnote-new .pbtn{padding:8px 11px}
+  .pdoc{background:#111317;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:20px 24px;min-width:0}
+  .pbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;color:var(--mute,#8a919b);font-size:12.5px}
+  .pbar .acts{display:flex;gap:8px}
+  .pdoc textarea{width:100%;min-height:340px;box-sizing:border-box;background:#0b0c0e;border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:14px;font:16px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+  .pdoc textarea:focus{border-color:#6d8dff;outline:none}
+  .md{line-height:1.65;color:var(--text);overflow-wrap:anywhere}
+  .md h2,.md h3,.md h4,.md h5{margin:1.3em 0 .4em;font-weight:600;line-height:1.3}
+  .md h2{font-size:22px;margin-top:0} .md h3{font-size:17px} .md h4{font-size:15px} .md h5{font-size:14px;color:var(--soft)}
+  .md p{margin:.5em 0;color:var(--soft)} .md ul{margin:.4em 0;padding:0;list-style:none}
+  .md li{display:flex;gap:9px;align-items:flex-start;padding:3px 0;color:var(--soft)}
+  .md li.b::before{content:"";width:5px;height:5px;border-radius:50%;background:#5b616b;margin:.72em 2px 0 4px;flex:none}
+  .md li input{margin-top:.35em;flex:none}
+  .md li.t.dn span{text-decoration:line-through;color:var(--mute,#6b717b)}
+  .md a{color:#9db4ff} .md a.wl{border-bottom:1px dashed rgba(157,180,255,.5);text-decoration:none}
+  .md code{background:#0b0c0e;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font:13px ui-monospace,Menlo,monospace}
+  .md pre{background:#0b0c0e;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;font:13px/1.55 ui-monospace,Menlo,monospace;color:var(--soft)}
+  .md blockquote{margin:.6em 0;padding:2px 14px;border-left:2px solid #3a404a;color:var(--soft)}
+  .md hr{border:0;border-top:1px solid var(--line);margin:1.2em 0}
+  .rail nav a.sub{padding-left:34px;font-size:13px;opacity:.85}
+  .rail nav a.sub .pd{width:6px;height:6px;border-radius:50%;background:#6d8dff;flex:none;margin-left:-14px;margin-right:8px}
+  .app.collapsed .rail nav a.sub{padding-left:0} .app.collapsed .rail nav a.sub .pd{margin:0}
+  @media (max-width:900px){ .rail nav a.sub{display:none} .pwrap{grid-template-columns:1fr} .pnotes{flex-direction:row;flex-wrap:wrap} .pdoc{padding:16px} }
+  @media (prefers-reduced-motion:reduce){ .pcard,.pbtn{transition:none} .pcard:hover{transform:none} }
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
@@ -717,6 +772,7 @@ const ICONS = {
   home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 };
 const iconEl = (name, color) => { const s = el("span", "ic"); s.style.setProperty("--c", color); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || ICONS.check) + '</svg>'; return s; };
 const SUBJECTS = [["chem","#4fd1a5","flask"],["calc","#6cb6ff","sigma"],["social","#f0a35e","globe"],["uni prep","#e58fb0","cap"],["ไทย","#e9c46a","book"],["phys","#5fd4e8","atom"]];
@@ -860,7 +916,7 @@ function renderCal(live) {
 }
 
 const ui = lsGet("trick-brain-ui", { view:"overview", collapsed:false });
-if (!["overview","homework","events"].includes(ui.view)) ui.view = "overview";
+if (!["overview","homework","events","projects"].includes(ui.view)) ui.view = "overview";
 function applyUi() {
   document.documentElement.dataset.view = ui.view;
   document.getElementById("app").classList.toggle("collapsed", !!ui.collapsed);
@@ -993,10 +1049,11 @@ function render() {
   oWrap.append(fl);
   page.append(section("events", "Events & camps", other.length + " open", oWrap, "Portfolio fits first"));
 
+  page.append(renderProjects());
   renderFocus(live); renderWeek(live); renderCal(live); renderLog(); window._pop = null;
   const urgent = counts.overdue;
   const hw = counts.overdue + counts.soon + counts.check;
-  const items = [["overview","Overview","home",counts.overdue,true],["homework","Homework","list",hw],["events","Events","trophy",money.length + other.length]];
+  const items = [["overview","Overview","home",counts.overdue,true],["homework","Homework","list",hw],["events","Events","trophy",money.length + other.length],["projects","Projects","folder",VAULT.projects.length]];
   const nav = document.getElementById("nav"); nav.innerHTML = "";
   items.forEach(([id, label, icon, n, hot]) => {
     const a = el("a", (ui.view === id ? "on " : "") + (hot && n ? "hot" : "")); a.href = "#" + id; a.title = label; if (ui.view === id) a.setAttribute("aria-current", "page");
@@ -1005,6 +1062,8 @@ function render() {
     a.onclick = e => { e.preventDefault(); ui.view = id; applyUi(); render(); window.scrollTo(0, 0); };
     nav.append(a);
   });
+  VAULT.projects.forEach(p => { const a = el("a", "sub"); a.href = "#projects"; a.title = p.slug; a.append(el("i", "pd"), el("span", "lb", p.slug));
+    a.onclick = e => { e.preventDefault(); ui.view = "projects"; pj.open = p.slug; pj.note = "index.md"; editing = false; savePj(); applyUi(); render(); window.scrollTo(0, 0); }; nav.append(a); });
 
   const all = DATA.flatMap(g => g.items), soon = all.filter(i => live(i) && daysLeft(i.d) !== null && daysLeft(i.d) >= 0 && daysLeft(i.d) <= 7).length;
   const doneN = Object.values(state.done).filter(Boolean).length;
@@ -1061,12 +1120,135 @@ document.getElementById("today").textContent = today.toLocaleDateString("en-GB",
   document.getElementById("searchbtn").onclick = open;
 })();
 
+// ---------- Projects (Obsidian vault: Vault/Projects/<name>/*.md)
+let VAULT = { projects: [] };
+const pj = lsGet("trick-brain-pj", { open: null, note: "index.md" });
+let editing = false, draft = "", pjMsg = "";
+const savePj = () => lsSet("trick-brain-pj", pj);
+const NAME_OK = /^[A-Za-z0-9฀-๿][A-Za-z0-9฀-๿ _.()\-]{0,59}$/;
+const vpost = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Brain": "1" }, body: JSON.stringify(body) });
+async function loadVault() { if (!IS_LOCAL) return; try { const r = await fetch("/api/vault", { cache: "no-store" }); if (r.ok) VAULT = await r.json(); } catch (e) {} }
+function parseFm(t) { const m = /^---\n([\s\S]*?)\n---\n?/.exec(t || ""); const fm = {};
+  if (m) m[1].split("\n").forEach(l => { const i = l.indexOf(":"); if (i > 0) fm[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim(); }); return fm; }
+const noteName = p => p.replace(/\.md$/, "");
+const openTasks = p => p.notes.reduce((n, x) => n + x.content.split("\n").filter(l => /^\s*[-*]\s+\[ \]\s+\S/.test(l)).length, 0);
+function mdInline(parent, s, wl) {
+  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[\[[^\]]+\]\])|(\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g; let last = 0, m;
+  while ((m = re.exec(s))) {
+    if (m.index > last) parent.append(s.slice(last, m.index));
+    const t = m[0];
+    if (m[1]) parent.append(el("code", "", t.slice(1, -1)));
+    else if (m[2]) parent.append(el("strong", "", t.slice(2, -2)));
+    else if (m[3]) parent.append(el("em", "", t.slice(1, -1)));
+    else if (m[4]) { const parts = t.slice(2, -2).split("|"), name = parts[0].split("#")[0]; const a = el("a", "wl", parts[1] || name); a.href = "#"; a.onclick = e => { e.preventDefault(); wl(name); }; parent.append(a); }
+    else { const mm = /^\[([^\]]+)\]\((.+)\)$/.exec(t); const a = el("a", "", mm[1]); a.href = mm[2]; a.target = "_blank"; a.rel = "noopener noreferrer"; parent.append(a); }
+    last = m.index + t.length;
+  }
+  if (last < s.length) parent.append(s.slice(last));
+}
+function mdRender(text, toggle, wl) {
+  const root = el("div", "md"), lines = text.split("\n"); let i = 0, ul = null, code = null;
+  const fm = /^---\n[\s\S]*?\n---\n?/.exec(text); if (fm) i = fm[0].split("\n").length - 1;
+  for (; i < lines.length; i++) {
+    const L = lines[i];
+    if (/^```/.test(L)) { if (code) { const pre = el("pre"); pre.append(el("code", "", code.join("\n"))); root.append(pre); code = null; } else { code = []; ul = null; } continue; }
+    if (code) { code.push(L); continue; }
+    let m;
+    if ((m = /^\s*[-*]\s+\[( |x|X)\]\s?(.*)$/.exec(L))) {
+      if (!ul) { ul = el("ul"); root.append(ul); }
+      const li = el("li", "t" + (m[1] !== " " ? " dn" : "")), cb = el("input"); cb.type = "checkbox"; cb.checked = m[1] !== " "; cb.disabled = !IS_LOCAL || !m[2].trim();
+      cb.setAttribute("aria-label", m[2] || "task"); const idx = i; cb.onchange = () => toggle(idx, cb.checked);
+      const sp = el("span"); mdInline(sp, m[2], wl); li.append(cb, sp); ul.append(li);
+    } else if ((m = /^\s*(?:[-*]|\d+[.)])\s+(.*)$/.exec(L))) {
+      if (!ul) { ul = el("ul"); root.append(ul); }
+      const li = el("li", "b"), sp = el("span"); mdInline(sp, m[1], wl); li.append(sp); ul.append(li);
+    } else if (!L.trim()) { ul = null; }
+    else {
+      ul = null;
+      if ((m = /^(#{1,4})\s+(.*)$/.exec(L))) { const h = el("h" + (m[1].length + 1)); mdInline(h, m[2], wl); root.append(h); }
+      else if (/^(-{3,}|\*{3,})$/.test(L.trim())) root.append(el("hr"));
+      else if ((m = /^>\s?(.*)$/.exec(L))) { const q = el("blockquote"); mdInline(q, m[1], wl); root.append(q); }
+      else { const p = el("p"); mdInline(p, L, wl); root.append(p); }
+    }
+  }
+  if (code) { const pre = el("pre"); pre.append(el("code", "", code.join("\n"))); root.append(pre); }
+  return root;
+}
+async function saveNote(proj, path, content) {
+  const r = await vpost("/api/vault/note", { project: proj.slug, name: noteName(path), content });
+  if (!r.ok) { pjMsg = "Could not save (" + r.status + ")"; return false; }
+  await loadVault(); return true;
+}
+function newProjectForm() {
+  const f = el("form", "pnew"), inp = el("input"); inp.placeholder = "New project name, e.g. KMIDS Hackathon"; inp.setAttribute("aria-label", "New project name");
+  const b = el("button", "pbtn", "Create"); const msg = el("p", "pmsg"); msg.setAttribute("role", "status");
+  f.onsubmit = async e => { e.preventDefault(); const n = inp.value.trim(); if (!n) return;
+    if (!NAME_OK.test(n) || n.includes("..")) { msg.textContent = "Use letters, numbers, spaces, - _ . ( ) only (max 60)."; return; }
+    const r = await vpost("/api/vault/project", { name: n }); if (r.status === 409) { msg.textContent = "That project already exists."; return; }
+    if (!r.ok) { msg.textContent = "Could not create (" + r.status + ")"; return; }
+    await loadVault(); pj.open = n; pj.note = "index.md"; savePj(); render(); };
+  f.append(inp, b); const w = el("div"); w.append(f, msg); return w;
+}
+function renderProjects() {
+  const s = el("section"); s.id = "projects"; s.dataset.v = "projects";
+  const proj = VAULT.projects.find(p => p.slug === pj.open);
+  if (!proj) {
+    const h = el("div", "sh"); h.append(el("h2", "", "Projects"), el("span", "", VAULT.projects.length + (VAULT.projects.length === 1 ? " project" : " projects")), el("span", "", "Notes live in Vault/ (open it in Obsidian)")); s.append(h);
+    const g = el("div", "pgrid");
+    VAULT.projects.forEach(p => {
+      const idx = p.notes.find(n => n.path === "index.md"), fm = parseFm(idx && idx.content), st = (fm.status || "").toLowerCase();
+      const c = el("button", "pcard"); c.append(el("h3", "", p.slug));
+      if (st) c.append(el("span", "pst pst-" + st.replace(/[^a-z]/g, ""), st));
+      const m = el("div", "pm"), t = openTasks(p); m.append(el("span", "", t + (t === 1 ? " open task" : " open tasks")), el("span", "", p.notes.length + (p.notes.length === 1 ? " note" : " notes")));
+      if (fm.deadline) m.append(el("span", "", "Due " + fm.deadline)); c.append(m);
+      c.onclick = () => { pj.open = p.slug; pj.note = "index.md"; editing = false; savePj(); render(); window.scrollTo(0, 0); }; g.append(c);
+    });
+    if (!VAULT.projects.length) g.append(el("div", "empty", IS_LOCAL ? "No projects yet. Create one below." : "No projects yet. They appear here after the next publish."));
+    s.append(g); if (IS_LOCAL) s.append(newProjectForm()); return s;
+  }
+  const h = el("div", "phead"), back = el("button", "pbtn ghost back", "← Projects"); back.onclick = () => { pj.open = null; editing = false; savePj(); render(); };
+  const idx = proj.notes.find(n => n.path === "index.md"), fm = parseFm(idx && idx.content), st = (fm.status || "").toLowerCase();
+  h.append(back, el("h2", "", proj.slug)); if (st) h.append(el("span", "pst pst-" + st.replace(/[^a-z]/g, ""), st)); if (fm.deadline) h.append(el("span", "pst", "Due " + fm.deadline));
+  s.append(h);
+  const wrap = el("div", "pwrap"), side = el("div"), list = el("div", "pnotes");
+  const sorted = [...proj.notes].sort((a, b) => (a.path === "index.md" ? -1 : b.path === "index.md" ? 1 : a.path.localeCompare(b.path)));
+  if (!sorted.find(n => n.path === pj.note)) pj.note = sorted.length ? sorted[0].path : "index.md";
+  sorted.forEach(n => { const b = el("button", n.path === pj.note ? "on" : "", n.path === "index.md" ? "Overview" : noteName(n.path)); b.onclick = () => { pj.note = n.path; editing = false; savePj(); render(); }; list.append(b); });
+  side.append(list);
+  if (IS_LOCAL) {
+    const f = el("form", "pnote-new"), inp = el("input"); inp.placeholder = "New note"; inp.setAttribute("aria-label", "New note name"); f.append(inp, el("button", "pbtn ghost", "+"));
+    f.onsubmit = async e => { e.preventDefault(); const n = inp.value.trim(); if (!n) return; if (!NAME_OK.test(n)) { pjMsg = "Bad note name"; render(); return; }
+      if (await saveNote(proj, n + ".md", "# " + n + "\n\n")) { pj.note = n + ".md"; editing = true; draft = "# " + n + "\n\n"; savePj(); } render(); };
+    side.append(f);
+  }
+  const note = sorted.find(n => n.path === pj.note), doc = el("div", "pdoc");
+  if (note) {
+    const bar = el("div", "pbar"), acts = el("div", "acts"); bar.append(el("span", "", "Vault/Projects/" + proj.slug + "/" + note.path));
+    const wl = name => { const t = proj.notes.find(n => noteName(n.path).split("/").pop().toLowerCase() === name.trim().toLowerCase());
+      if (t) { pj.note = t.path; editing = false; } else { const o = VAULT.projects.find(p => p.slug.toLowerCase() === name.trim().toLowerCase()); if (o) { pj.open = o.slug; pj.note = "index.md"; editing = false; } } savePj(); render(); };
+    if (IS_LOCAL) {
+      if (editing) {
+        const sv = el("button", "pbtn", "Save"), ca = el("button", "pbtn ghost", "Cancel");
+        sv.onclick = async () => { if (await saveNote(proj, note.path, draft)) { editing = false; pjMsg = ""; } render(); };
+        ca.onclick = () => { editing = false; pjMsg = ""; render(); }; acts.append(ca, sv);
+      } else { const ed = el("button", "pbtn ghost", "Edit"); ed.onclick = () => { editing = true; draft = note.content; render(); }; acts.append(ed); }
+    } else acts.append(el("span", "", "Read-only here. Edit on your Mac."));
+    bar.append(acts); doc.append(bar);
+    if (editing) { const ta = el("textarea"); ta.value = draft; ta.setAttribute("aria-label", "Edit note"); ta.oninput = () => { draft = ta.value; }; doc.append(ta); }
+    else doc.append(mdRender(note.content, async (line, on) => { const ls = note.content.split("\n"); ls[line] = ls[line].replace(/\[( |x|X)\]/, on ? "[x]" : "[ ]");
+      await saveNote(proj, note.path, ls.join("\n")); render(); }, wl));
+    if (pjMsg) doc.append(el("p", "pmsg", pjMsg));
+  } else doc.append(el("div", "empty", "No notes yet."));
+  wrap.append(side, doc); s.append(wrap); return s;
+}
+
 renderFoot();
 render();
 if (IS_LOCAL) {
   fetch("/state.json", { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null).then(srv => {
     if (srv && typeof srv === "object") loadInto(srv);   // ไฟล์บนเครื่องเป็นหลัก ทุกเบราว์เซอร์เห็นเหมือนกัน
     ready = true; save(); render();
+    loadVault().then(render);
   });
 } else if (IS_PAGES) {
   bootPages().catch(e => { BD.alert = "เริ่มระบบไม่สำเร็จ: " + (e.message || e); renderFoot(); });
@@ -1084,6 +1266,7 @@ async function bootPages() {
   try {
     const g = await fetchGist();
     const d = JSON.parse(await gistText(g.files["data.json"]));
+    if (g.files["vault.json"]) { try { VAULT = JSON.parse(await gistText(g.files["vault.json"])); } catch (e) {} }
     window.LINKS_DATA = d.links || {};
     setData({ homework:d.homework, events:d.events, updatedAt:d.updatedAt, alert:d.alert, log:d.log }, d.calendar);
     loadInto(lsGet(KEY, {})); renderFoot(); render();
@@ -1137,7 +1320,7 @@ function openSync() {
     const tag = (e.target.tagName || "").toLowerCase();
     if (e.metaKey || e.ctrlKey || e.altKey || tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
     const k = e.key;
-    if ("123".includes(k) && k) go(["overview", "homework", "events"][+k - 1]);
+    if ("1234".includes(k) && k) go(["overview", "homework", "events", "projects"][+k - 1]);
     else if (k === "j" || k === "k") { const rows = [...document.querySelectorAll('#page .item .row input[type=checkbox]')].filter(i => i.offsetParent);
       if (rows.length) { const cur = rows.indexOf(document.activeElement); const nx = rows[Math.max(0, Math.min(rows.length - 1, cur + (k === "j" ? 1 : -1)))] || rows[0]; nx.focus(); nx.scrollIntoView({ block: "center", behavior: "smooth" }); } }
     else if (k === "?") dlg.hidden = !dlg.hidden;
