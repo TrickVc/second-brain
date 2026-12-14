@@ -205,6 +205,19 @@
   .evf .going{margin-left:auto;font-size:12.5px;color:var(--soft);cursor:pointer;display:flex;align-items:center;gap:4px}
   .evf .going input{accent-color:var(--accent);width:15px;height:15px}
   @media (max-width:900px){.big b{font-size:56px}.cell{min-height:64px}}
+
+  /* ---- homework cards ---- */
+  #overdue .list,#soon .list,#check .list,#finished .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;background:none;border:0;border-radius:0;overflow:visible;align-items:start}
+  #overdue .item,#soon .item,#check .item,#finished .item{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015));transition:transform .18s,border-color .18s}
+  #overdue .item+.item,#soon .item+.item,#check .item+.item,#finished .item+.item{border-top:1px solid rgba(255,255,255,.09)}
+  #overdue .item:hover,#soon .item:hover,#check .item:hover,#finished .item:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.2)}
+  #overdue .item::before,#soon .item::before,#check .item::before,#finished .item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--u,#6b727d)}
+  #overdue .item{--u:var(--red)} #soon .item{--u:var(--amber)} #check .item{--u:#6b727d} #finished .item{--u:var(--accent)}
+  #overdue .empty,#soon .empty,#check .empty{grid-column:1/-1}
+  #overdue .item:hover,#soon .item:hover{box-shadow:0 14px 34px -22px var(--u)}
+  .sh h2::before,.collapsible>summary h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--dotc,#6b727d)}
+  #overdue h2{--dotc:var(--red)} #soon h2{--dotc:var(--amber)} #finished h2{--dotc:var(--accent)} #mine h2{--dotc:var(--blue)} #money h2{--dotc:#e9c46a} #events h2{--dotc:var(--accent)}
+  section{margin-top:30px}
 </style>
 </head>
 <body>
