@@ -555,6 +555,11 @@
   .evc .evf .x:hover{color:#ff8f8f;border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
   .evc .evf .going{margin-left:0 !important}
   .evc.done{opacity:.6}
+
+  /* ===== loop 10: Thai text rhythm ===== */
+  .t,.tt,.sub,.ttl,.tx,.ai2 span,.pill{line-height:1.5;text-wrap:pretty;overflow-wrap:anywhere}
+  .t{font-size:15px;letter-spacing:0}
+  .m,.dt,.alert{line-height:1.6}
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
@@ -612,6 +617,9 @@ const fits = e => (e.tags||[]).some(t => PORTFOLIO.some(p => t.toLowerCase().inc
 
 // ลิงก์ของ event มาจาก links.js (หรือฟิลด์ links/url ใน data) — ทุกลิงก์ต้องเป็น https
 
+
+const TH_MAP = { "จันทร์":"Mon","อังคาร":"Tue","พุธ":"Wed","พฤหัสบดี":"Thu","พฤหัส":"Thu","พฤ":"Thu","พฤ.":"Thu","ศุกร์":"Fri","เสาร์":"Sat","อาทิตย์":"Sun","ม.ค.":"Jan","ก.พ.":"Feb","มี.ค.":"Mar","เม.ย.":"Apr","พ.ค.":"May","มิ.ย.":"Jun","ก.ค.":"Jul","ส.ค.":"Aug","ก.ย.":"Sep","ต.ค.":"Oct","พ.ย.":"Nov","ธ.ค.":"Dec","เช้า":"morning","บ่าย":"afternoon","เย็น":"evening","คืน":"night","โพสต์":"Posted","สมัครถึง":"Apply by","ส่งผลงาน":"Submit","คะแนน":"pts","งาน":"Event","วันนี้":"Today","พรุ่งนี้":"Tomorrow","ช่วงเช้า":"morning","ช่วงบ่าย":"afternoon","ช่วงเย็น":"evening","ช่วงค่ำ":"evening","ก่อน":"before","ภายใน":"within","วัน":"days","น.":"" };
+const dateEn = s => !s ? s : String(s).split(/(\s+)/).map(t => TH_MAP[t] !== undefined ? TH_MAP[t] : t).join("").replace(/\s{2,}/g, " ").replace(/\s+·/g, " ·").trim();
 const linksOf = e => (e.links && e.links.length ? e.links : (e.url ? [{l:"เปิดลิงก์",u:e.url}] : ((window.LINKS_DATA || {})[e.id] || []))).filter(x => /^https:\/\//.test(x.u));
 
 const KEY = "trick-brain-v2";
@@ -755,13 +763,13 @@ function snooze(it, days) {
   state.snooze = state.snooze || {}; state.snooze[it.id] = isoDate(base); save(); render();
 }
 function workItem(it) {
-  return item({ ...it, ...subj(it.cls), meta: [it.cls, it.due].filter(Boolean).join(" · "), done: state.done[it.id], skip: state.skip[it.id],
+  return item({ ...it, ...subj(it.cls), meta: [it.cls, dateEn(it.due)].filter(Boolean).join(" · "), done: state.done[it.id], skip: state.skip[it.id],
     onDone: v => { state.done[it.id] = v; markDone(it.id, v); save(); render(); },
     actions: [...(it.d && !state.done[it.id] ? [["Snooze 1 day", () => snooze(it, 1)], ["Snooze 1 week", () => snooze(it, 7)]] : []),
       [state.skip[it.id] ? "Restore" : "Skip", () => { state.skip[it.id] = !state.skip[it.id]; save(); render(); }]] });
 }
 function eventItem(e) {
-  return item({ ...e, ...evStyle(e), links: linksOf(e), meta: e.date, done: e.going, onDone: v => { e.going = v; save(); render(); },
+  return item({ ...e, ...evStyle(e), links: linksOf(e), meta: dateEn(e.date), done: e.going, onDone: v => { e.going = v; save(); render(); },
     actions: [["Delete", () => { state.removed.push(e.id); state.events = state.events.filter(x => x !== e); save(); render(); }]] });
 }
 
@@ -836,7 +844,7 @@ function eventCard(e) {
   const right = el("div", "evr"); if (fits(e)) right.append(el("span", "ok", "Portfolio fit"));
   const b = e.going ? null : badge(e.d); if (b) right.append(b); top.append(right); c.append(top);
   if (e.prize) c.append(el("div", "pz" + (e.prize.length > 14 ? " long" : ""), e.prize));
-  c.append(el("div", "tt", e.title), el("div", "dt", e.date));
+  c.append(el("div", "tt", e.title), el("div", "dt", dateEn(e.date)));
   if (e.note || e.warn) { const d = el("details"); d.append(el("summary", "", "Details"));
     d.append(el("div", "ai", [e.note, e.warn ? "⚠ " + e.warn : ""].filter(Boolean).join("\n\n"))); c.append(d); }
   const foot = el("div", "evf");
@@ -876,7 +884,7 @@ function renderLog() {
   const r = document.getElementById("log"); r.innerHTML = "";
   const h = el("div", "sh"); h.append(el("h2", "", "Activity"), el("span", "", "Latest runs")); r.append(h);
   const box = el("div", "list"); const l = (BD.log || []).slice(0, 8);
-  l.forEach(x => { const row = el("div", "logrow"); row.append(el("span", "at", x.at), el("span", "tx", x.text)); box.append(row); });
+  l.forEach(x => { const row = el("div", "logrow"); row.append(el("span", "at", dateEn(x.at)), el("span", "tx", x.text)); box.append(row); });
   if (!l.length) box.append(el("div", "empty", "No entries yet"));
   r.append(box);
 }
