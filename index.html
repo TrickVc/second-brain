@@ -817,11 +817,15 @@ function renderWeek(live) {
   const push = (d, title, sub, color) => { const n = daysLeft(d); if (n === null || n < 0 || n > 6) return; (rows[n] = rows[n] || []).push({ title, sub, color }); };
   DATA.flatMap(g => g.items).filter(live).forEach(i => push(i.d, i.title, i.cls, subj(i.cls).color));
   state.events.filter(isOpen).forEach(e => push(e.d, e.title, "Deadline", evStyle(e).color));
-  CAL.forEach(x => push(x.d, x.title, "Calendar", "#8a909a"));
+  CAL.forEach(x => { const n = daysLeft(x.d), same = (rows[n] || []).some(r => r.sub !== "Calendar" && (r.title.includes(x.title) || x.title.includes(r.title))); if (!same) push(x.d, x.title, "Calendar", "#8a909a"); });
   const h = el("div", "sh"); h.append(el("h2", "", "This week"), el("span", "", "Next 7 days")); root.append(h);
   const box = el("div", "agenda");
+  const dn = d => d.toLocaleDateString("en-GB", { weekday:"short" });
   for (let n = 0; n < 7; n++) {
     const d = new Date(today); d.setDate(d.getDate() + n);
+    if (!rows[n]) { let m = n; while (m + 1 < 7 && !rows[m + 1]) m++; if (m > n) { const e2 = new Date(today); e2.setDate(e2.getDate() + m);
+      const day = el("div", "aday none"); const lab = el("div", "alab"); lab.append(el("b", "", dn(d) + " – " + dn(e2)), el("span", "", d.toLocaleDateString("en-GB", { day:"numeric", month:"short" }) + " – " + e2.toLocaleDateString("en-GB", { day:"numeric", month:"short" })));
+      const li = el("div", "aitems"); li.append(el("span", "free", "Free")); day.append(lab, li); box.append(day); n = m; continue; } }
     const day = el("div", "aday" + (n === 0 ? " today" : "") + (rows[n] ? "" : " none"));
     const lab = el("div", "alab"); lab.append(el("b", "", n === 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString("en-GB", { weekday:"short" })), el("span", "", d.toLocaleDateString("en-GB", { day:"numeric", month:"short" })));
     const list = el("div", "aitems");
