@@ -454,6 +454,36 @@
   /* notes */
   textarea.note{width:100%;box-sizing:border-box;margin-top:10px;resize:vertical;min-height:54px;background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:var(--text);font:400 13px/1.5 var(--font)}
   textarea.note:focus{outline:none;border-color:rgba(109,141,255,.6)}
+
+  /* ===== loop 2 ===== */
+  .sortseg{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute)}
+  .sortseg button{all:unset;cursor:pointer;padding:5px 10px;border-radius:7px;color:var(--soft);font:500 12px var(--font)}
+  .sortseg button.on{background:rgba(255,255,255,.07);color:var(--text)}
+  .sortseg button:focus-visible{outline:2px solid var(--accent)}
+  .agenda{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#111317}
+  .aday{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:11px 16px;border-bottom:1px solid var(--line);align-items:start}
+  .aday:last-child{border-bottom:0}
+  .aday.today{background:rgba(109,141,255,.06)}
+  .alab b{display:block;font-weight:600;font-size:13px}.aday.today .alab b{color:var(--accent)}
+  .alab span{font-size:12px;color:var(--mute)}
+  .aitems{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .ai2{display:flex;align-items:center;gap:10px;font-size:13.5px;min-width:0}
+  .ai2 i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+  .ai2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .ai2 small{margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap;padding-left:10px}
+  .aday.none .free{color:#4b4f59;font-size:13px}
+  .content>#week{order:2;margin-top:34px}
+  .content,.content>*{min-width:0;max-width:100%}
+  .fc{min-width:0}
+  .fc .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (max-width:900px){
+    .focus{display:flex !important;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-right:-16px;padding-right:16px;scrollbar-width:none}
+    .focus::-webkit-scrollbar{display:none}
+    .focus>.fc{flex:0 0 84%;scroll-snap-align:start;padding:16px 18px}
+    .aday{grid-template-columns:84px minmax(0,1fr);padding:10px 12px}
+    .ai2 small{display:none}
+    .sortseg{margin-left:0;width:100%}
+  }
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
@@ -470,6 +500,7 @@
       <div class="kpis" id="kpis"></div>
     </div>
     <div class="focus" id="focus" data-v="overview"></div>
+    <div class="cal" id="week" data-v="overview"></div>
     <div class="cal" id="cal" data-v="overview"></div>
     <div class="cal" id="log" data-v="overview"></div>
     <noscript><div class="alert">หน้านี้ต้องเปิดผ่านเบราว์เซอร์ที่รัน JavaScript ได้ (ลิงก์บนคลาวด์ หรือ http://127.0.0.1:8765/) ถ้าเปิดเป็นรูปจากไฟล์ตรงๆ จะเห็นหน้าว่าง</div></noscript>
@@ -521,11 +552,11 @@ const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
 const state = {};
 let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
 let gistId = null, ghToken = null, pushT = null;
-const stripState = o => ({ notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
+const stripState = o => ({ snooze:o.snooze, notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
 function loadInto(raw) {
   Object.keys(state).forEach(k => delete state[k]);
   Object.assign(state, raw || {});
-  Object.assign(state, { notes:state.notes||{}, doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
+  Object.assign(state, { snooze:state.snooze||{}, notes:state.notes||{}, doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
   // อัปเดตข้อมูล seed ทุกครั้ง แต่ไม่เอาตัวที่ผู้ใช้ลบไปคืน
   SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
     if (i >= 0) state.events[i] = { ...s, going: state.events[i].going }; else if (!state.removed.includes(s.id)) state.events.push({...s}); });
@@ -538,7 +569,7 @@ const save0 = () => {
   else if (IS_PAGES && gistId && ghToken) { clearTimeout(pushT); pushT = setTimeout(pushState, 600); }
 };
 loadInto(lsGet(KEY, {}));
-const UNDO_KEYS = ["done","skip","custom","events","removed"];
+const UNDO_KEYS = ["done","skip","custom","events","removed","snooze"];
 const undoSnap = () => JSON.stringify(UNDO_KEYS.reduce((o,k) => (o[k] = state[k], o), {}));
 let lastSnap = undoSnap(), undoing = false;
 const save = () => {
@@ -634,10 +665,15 @@ function addForm(placeholder, label, onAdd) {
   return f;
 }
 
+function snooze(it, days) {
+  const base = new Date(Math.max(+new Date(it.d + "T00:00:00"), +today)); base.setDate(base.getDate() + days);
+  state.snooze = state.snooze || {}; state.snooze[it.id] = isoDate(base); save(); render();
+}
 function workItem(it) {
   return item({ ...it, ...subj(it.cls), meta: [it.cls, it.due].filter(Boolean).join(" · "), done: state.done[it.id], skip: state.skip[it.id],
     onDone: v => { state.done[it.id] = v; markDone(it.id, v); save(); render(); },
-    actions: [[state.skip[it.id] ? "Restore" : "Skip", () => { state.skip[it.id] = !state.skip[it.id]; save(); render(); }]] });
+    actions: [...(it.d && !state.done[it.id] ? [["Snooze 1 day", () => snooze(it, 1)], ["Snooze 1 week", () => snooze(it, 7)]] : []),
+      [state.skip[it.id] ? "Restore" : "Skip", () => { state.skip[it.id] = !state.skip[it.id]; save(); render(); }]] });
 }
 function eventItem(e) {
   return item({ ...e, ...evStyle(e), links: linksOf(e), meta: e.date, done: e.going, onDone: v => { e.going = v; save(); render(); },
@@ -727,6 +763,26 @@ function eventCard(e) {
   foot.append(del); c.append(foot); return c;
 }
 
+function renderWeek(live) {
+  const root = document.getElementById("week"); root.innerHTML = "";
+  const rows = {};
+  const push = (d, title, sub, color) => { const n = daysLeft(d); if (n === null || n < 0 || n > 6) return; (rows[n] = rows[n] || []).push({ title, sub, color }); };
+  DATA.flatMap(g => g.items).filter(live).forEach(i => push(i.d, i.title, i.cls, subj(i.cls).color));
+  state.events.filter(isOpen).forEach(e => push(e.d, e.title, "Deadline", evStyle(e).color));
+  CAL.forEach(x => push(x.d, x.title, "Calendar", "#8a909a"));
+  const h = el("div", "sh"); h.append(el("h2", "", "This week"), el("span", "", "Next 7 days")); root.append(h);
+  const box = el("div", "agenda");
+  for (let n = 0; n < 7; n++) {
+    const d = new Date(today); d.setDate(d.getDate() + n);
+    const day = el("div", "aday" + (n === 0 ? " today" : "") + (rows[n] ? "" : " none"));
+    const lab = el("div", "alab"); lab.append(el("b", "", n === 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString("en-GB", { weekday:"short" })), el("span", "", d.toLocaleDateString("en-GB", { day:"numeric", month:"short" })));
+    const list = el("div", "aitems");
+    (rows[n] || []).forEach(r => { const it = el("div", "ai2"); it.style.setProperty("--c", r.color); it.append(el("i"), el("span", "", r.title), el("small", "", r.sub || "")); list.append(it); });
+    if (!rows[n]) list.append(el("span", "free", "Free"));
+    day.append(lab, list); box.append(day);
+  }
+  root.append(box);
+}
 function renderLog() {
   const r = document.getElementById("log"); r.innerHTML = "";
   const h = el("div", "sh"); h.append(el("h2", "", "Activity"), el("span", "", "Latest runs")); r.append(h);
@@ -738,6 +794,8 @@ function renderLog() {
 
 function render() {
   const page = document.getElementById("page"); page.innerHTML = "";
+  const _fmt = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+  DATA = GROUPS.map(g => ({ ...g, items: (BD.homework || []).map(h => (state.snooze || {})[h.id] ? { ...h, d: state.snooze[h.id], due: "→ " + _fmt(state.snooze[h.id]) } : h).filter(h => _grp(h) === g.id) }));
   const counts = {};
   const live = i => !state.done[i.id] && !state.skip[i.id];
   const subjKey = i => { const c = (i.cls || "").toLowerCase(); const m = SUBJECTS.find(x => c.includes(x[0])); return m ? m[0] : "other"; };
@@ -749,11 +807,14 @@ function render() {
       b.onclick = () => { ui.subj = k; applyUi(); render(); }; bar.append(b); };
     mk(null, "All");
     keys.forEach(k => mk(k, k === "ไทย" ? "Thai" : k.replace(/\b\w/g, c => c.toUpperCase()), (SUBJECTS.find(x => x[0] === k) || [])[1]));
+    const sort = el("div", "sortseg"); sort.append(el("span", "", "Sort"));
+    [["due", "Due"], ["subject", "Subject"]].forEach(([k, l]) => { const b = el("button", (ui.sort || "due") === k ? "on" : "", l); b.onclick = () => { ui.sort = k; applyUi(); render(); }; sort.append(b); });
+    bar.append(sort);
     if (keys.length > 1) page.append(bar); }
 
   DATA.forEach(g => {
     const list = el("div", "list");
-    g.items.filter(live).filter(sf).forEach(it => list.append(workItem(it)));
+    g.items.filter(live).filter(sf).sort((a, b) => ui.sort === "subject" ? (a.cls || "").localeCompare(b.cls || "") || (a.d || "9").localeCompare(b.d || "9") : (a.d || "9").localeCompare(b.d || "9")).forEach(it => list.append(workItem(it)));
     const open = g.items.filter(live).length;
     if (!list.children.length) list.append(el("div", "empty", ui.subj && open ? "Nothing here for this subject" : g.id === "overdue" ? "Nothing overdue" : g.id === "soon" ? "Nothing upcoming" : "Nothing here"));
     counts[g.id] = open;
@@ -794,7 +855,7 @@ function render() {
   oWrap.append(fl);
   page.append(section("events", "Events & camps", other.length + " open", oWrap, "Portfolio fits first"));
 
-  renderFocus(live); renderCal(live); renderLog(); window._pop = null;
+  renderFocus(live); renderWeek(live); renderCal(live); renderLog(); window._pop = null;
   const urgent = counts.overdue;
   const hw = counts.overdue + counts.soon + counts.check;
   const items = [["overview","Overview","home",counts.overdue,true],["homework","Homework","list",hw],["events","Events","trophy",money.length + other.length],["todo","My to-do","check",state.custom.filter(c => !state.done[c.id]).length]];
