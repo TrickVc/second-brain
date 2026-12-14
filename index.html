@@ -218,12 +218,29 @@
   .sh h2::before,.collapsible>summary h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--dotc,#6b727d)}
   #overdue h2{--dotc:var(--red)} #soon h2{--dotc:var(--amber)} #finished h2{--dotc:var(--accent)} #mine h2{--dotc:var(--blue)} #money h2{--dotc:#e9c46a} #events h2{--dotc:var(--accent)}
   section{margin-top:30px}
+
+  .streak{display:block;margin-top:4px;color:var(--amber);font-size:12.5px;font-weight:600}
+  .searchbtn{display:flex;justify-content:space-between;align-items:center;width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;color:var(--mute);padding:8px 10px;cursor:pointer;font-size:13.5px;transition:background .15s,color .15s}
+  .searchbtn:hover{background:var(--hover);color:var(--text)}
+  .searchbtn kbd{font:600 11px var(--font);border:1px solid var(--line2);border-radius:5px;padding:1px 5px;color:var(--mute)}
+  .app.collapsed .searchbtn span,.app.collapsed .searchbtn kbd{display:none}
+  .app.collapsed .searchbtn{justify-content:center;padding:8px 0}
+  .app.collapsed .searchbtn::before{content:"⌕";font-size:16px}
+  .palwrap{align-items:start;padding-top:12vh}
+  .pal{width:min(560px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:16px;overflow:hidden;box-shadow:0 30px 80px -30px #000}
+  .pal input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:16px 18px;font-size:16px;outline:none}
+  .pitem{display:flex;justify-content:space-between;gap:12px;padding:11px 18px;cursor:pointer;color:var(--soft)}
+  .pitem b{font-weight:550;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pitem span{color:var(--mute);font-size:12.5px;white-space:nowrap}
+  .pitem.on,.pitem:hover{background:var(--hover)}
+  @media (max-width:900px){.searchbtn{display:none}}
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <aside class="rail">
     <div class="top"><div class="brand"><span class="mark"></span><span class="n brandname">Second Brain</span></div><button class="toggle" id="toggle" aria-label="พับ/เปิดแถบเมนู" title="พับ/เปิดแถบเมนู"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14"/></svg></button></div>
+    <button class="searchbtn" id="searchbtn" aria-label="ค้นหา"><span>ค้นหา</span><kbd>⌘K</kbd></button>
     <nav id="nav" aria-label="หมวด"></nav>
     <div class="foot" id="foot"></div>
   </aside>
@@ -242,6 +259,9 @@
 <div id="lock" class="overlay" hidden>
   <form class="card2"><h2>Second Brain</h2><p class="hint">ใส่รหัสผ่านเพื่อดูข้อมูล (ใส่ครั้งเดียวต่อเครื่อง)</p>
     <input type="password" autocomplete="current-password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน"><button class="btn primary2">ปลดล็อก</button><p class="msg" role="status"></p></form>
+</div>
+<div id="pal" class="overlay palwrap" hidden>
+  <div class="pal"><input id="palq" placeholder="ค้นหางาน กิจกรรม หรือหน้า… (Esc ปิด)" aria-label="ค้นหา" autocomplete="off"><div id="palr" role="listbox"></div></div>
 </div>
 <div id="syncdlg" class="overlay" hidden>
   <form class="card2"><h2>ซิงก์ข้ามเครื่อง</h2>
@@ -283,11 +303,11 @@ const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
 const state = {};
 let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
 let sbKey = null, gistId = null, ghToken = null, pushT = null;
-const stripState = o => ({ done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
+const stripState = o => ({ doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
 function loadInto(raw) {
   Object.keys(state).forEach(k => delete state[k]);
   Object.assign(state, raw || {});
-  Object.assign(state, { done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
+  Object.assign(state, { doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
   // อัปเดตข้อมูล seed ทุกครั้ง แต่ไม่เอาตัวที่ผู้ใช้ลบไปคืน
   SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
     if (i >= 0) state.events[i] = { ...s, going: state.events[i].going }; else if (!state.removed.includes(s.id)) state.events.push({...s}); });
@@ -326,6 +346,13 @@ const SUBJECTS = [["chem","#4fd1a5","flask"],["calc","#6cb6ff","sigma"],["social
 const subj = cls => { const c = (cls || "").toLowerCase(); const m = SUBJECTS.find(x => c.includes(x[0])); return m ? { color:m[1], icon:m[2] } : { color:"#8a909a", icon:"check" }; };
 const evStyle = e => e.prize ? { color:"#e9c46a", icon:"trophy" } : (fits(e) ? { color:"#4fd1a5", icon:"spark" } : { color:"#8a909a", icon:"spark" });
 
+const isoDate = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function markDone(id, v) { state.doneAt = state.doneAt || {}; if (v) state.doneAt[id] = isoDate(new Date()); else delete state.doneAt[id]; }
+function streak() {
+  const days = new Set(Object.values(state.doneAt || {})); const d = new Date(today);
+  if (!days.has(isoDate(d))) d.setDate(d.getDate() - 1);
+  let n = 0; while (days.has(isoDate(d))) { n++; d.setDate(d.getDate() - 1); } return n;
+}
 function badge(d) {
   const n = daysLeft(d); if (n === null) return null;
   const b = el("span", "badge");
@@ -336,7 +363,7 @@ function badge(d) {
 }
 
 function item({ id, title, meta, d, prize, note, warn, ai, done, skip, onDone, actions, links = [], color = "#8a909a", icon = "check" }) {
-  const it = el("div", "item" + (done ? " done" : "") + (skip ? " skip" : "") + (state.open[id] ? " open" : ""));
+  const it = el("div", "item" + (done ? " done" : "") + (skip ? " skip" : "") + (state.open[id] ? " open" : "")); it.dataset.id = id;
   const row = el("div", "row");
   const cb = el("input"); cb.type = "checkbox"; cb.checked = !!done; cb.setAttribute("aria-label", "เสร็จแล้ว: " + title);
   cb.onclick = e => e.stopPropagation(); cb.onchange = e => onDone(e.target.checked);
@@ -373,7 +400,7 @@ function addForm(placeholder, label, onAdd) {
 
 function workItem(it) {
   return item({ ...it, ...subj(it.cls), meta: [it.cls, it.due].filter(Boolean).join(" · "), done: state.done[it.id], skip: state.skip[it.id],
-    onDone: v => { state.done[it.id] = v; save(); render(); },
+    onDone: v => { state.done[it.id] = v; markDone(it.id, v); save(); render(); },
     actions: [[state.skip[it.id] ? "เอากลับ" : "ไม่ care", () => { state.skip[it.id] = !state.skip[it.id]; save(); render(); }]] });
 }
 function eventItem(e) {
@@ -401,7 +428,7 @@ function renderFocus(live) {
   const pct = total ? Math.round(doneN / total * 100) : 0, R = 26, C = 2 * Math.PI * R;
   const w = el("div", "ringwrap");
   w.innerHTML = '<svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + R + '" fill="none" stroke="#22262b" stroke-width="6"/><circle cx="32" cy="32" r="' + R + '" fill="none" stroke="#4fd1a5" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (C * pct / 100) + ' ' + C + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">' + pct + '%</text></svg>';
-  const t = el("div", "ringtxt"); t.append(el("b", "", doneN + " / " + total), el("span", "", "งานที่ติ๊กเสร็จแล้ว")); w.append(t); c2.append(w);
+  const t = el("div", "ringtxt"); t.append(el("b", "", doneN + " / " + total), el("span", "", "งานที่ติ๊กเสร็จแล้ว"), el("span", "streak", streak() ? "🔥 ทำต่อเนื่อง " + streak() + " วัน" : "ติ๊กงานแรกวันนี้เพื่อเริ่มสตรีค")); w.append(t); c2.append(w);
 
   const c3 = el("div", "fc"); c3.append(el("h3", "", "Hackathon ที่ใกล้ปิดรับ"));
   if (money) { const n = daysLeft(money.d); const b = el("div", "big"); b.append(el("b", "", String(n)), el("span", "", "วัน")); c3.append(b);
@@ -447,7 +474,7 @@ applyUi();
 
 
 function eventCard(e) {
-  const st = evStyle(e), c = el("div", "evc" + (e.going ? " done" : "")); c.style.setProperty("--c", st.color);
+  const st = evStyle(e), c = el("div", "evc" + (e.going ? " done" : "")); c.style.setProperty("--c", st.color); c.dataset.id = e.id;
   const top = el("div", "evtop"); top.append(iconEl(st.icon, st.color));
   const right = el("div", "evr"); if (fits(e)) right.append(el("span", "ok", "เข้า portfolio"));
   const b = e.going ? null : badge(e.d); if (b) right.append(b); top.append(right); c.append(top);
@@ -490,7 +517,7 @@ function render() {
     const s2 = el("section"); s2.id = "finished"; s2.dataset.v = VIEWS.finished; s2.append(d); page.append(s2);
   }
   const custom = el("div", "list");
-  state.custom.forEach(it => custom.append(item({ ...it, meta: it.due, done: state.done[it.id], onDone: v => { state.done[it.id] = v; save(); render(); },
+  state.custom.forEach(it => custom.append(item({ ...it, meta: it.due, done: state.done[it.id], onDone: v => { state.done[it.id] = v; markDone(it.id, v); save(); render(); },
     actions: [["ลบ", () => { state.custom = state.custom.filter(c => c.id !== it.id); save(); render(); }]] })));
   custom.append(addForm("เพิ่มงาน เช่น อ่านเคมีบท 7 · ศุกร์", "เพิ่มงาน", v => { const [t, d] = v.split("·").map(x => x.trim());
     state.custom.push({ id: "c" + Date.now(), title: t, due: d || "" }); }));
@@ -540,6 +567,45 @@ function renderFoot() {
 }
 (() => { const h = new Date().getHours(); document.getElementById("hello").textContent = (h < 12 ? "สวัสดีตอนเช้า" : h < 17 ? "สวัสดีตอนบ่าย" : "สวัสดีตอนเย็น") + " Trick"; })();
 document.getElementById("today").textContent = today.toLocaleDateString("th-TH", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+
+// ---------- ค้นหาเร็ว (⌘K / Ctrl+K)
+(function () {
+  const wrap = document.getElementById("pal"), q = document.getElementById("palq"), out = document.getElementById("palr");
+  let results = [], sel = 0;
+  const views = [["overview", "ภาพรวม"], ["homework", "การบ้าน"], ["events", "กิจกรรมและ Hackathon"], ["todo", "To-do ของฉัน"]];
+  function all() {
+    const r = views.map(([v, l]) => ({ label: l, sub: "ไปที่หน้า", view: v }));
+    DATA.flatMap(g => g.items).forEach(i => r.push({ label: i.title, sub: "การบ้าน · " + (i.cls || ""), view: "homework", id: i.id }));
+    state.custom.forEach(i => r.push({ label: i.title, sub: "To-do ของฉัน", view: "todo", id: i.id }));
+    state.events.filter(isOpen).forEach(e => r.push({ label: e.title, sub: "กิจกรรม · " + (e.date || ""), view: "events", id: e.id }));
+    return r;
+  }
+  function draw() {
+    const t = q.value.trim().toLowerCase();
+    results = all().filter(x => !t || (x.label + " " + x.sub).toLowerCase().includes(t)).slice(0, 9); sel = Math.min(sel, Math.max(0, results.length - 1));
+    out.innerHTML = "";
+    results.forEach((x, i) => { const d = el("div", "pitem" + (i === sel ? " on" : "")); d.append(el("b", "", x.label), el("span", "", x.sub)); d.onmousedown = e => { e.preventDefault(); go(x); }; out.append(d); });
+    if (!results.length) out.append(el("div", "empty", "ไม่เจอ"));
+  }
+  function go(x) {
+    close(); ui.view = x.view; applyUi(); if (x.id) state.open[x.id] = true; render();
+    if (x.id) setTimeout(() => { const n = document.querySelector('[data-id="' + x.id + '"]'); if (n) n.scrollIntoView({ block:"center", behavior:"smooth" }); }, 60);
+  }
+  function open() { wrap.hidden = false; q.value = ""; sel = 0; draw(); q.focus(); }
+  function close() { wrap.hidden = true; }
+  document.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); wrap.hidden ? open() : close(); return; }
+    if (wrap.hidden) return;
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, results.length - 1); draw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(sel - 1, 0); draw(); }
+    else if (e.key === "Enter" && results[sel]) { e.preventDefault(); go(results[sel]); }
+  });
+  q.addEventListener("input", () => { sel = 0; draw(); });
+  wrap.addEventListener("mousedown", e => { if (e.target === wrap) close(); });
+  document.getElementById("searchbtn").onclick = open;
+})();
+
 renderFoot();
 render();
 if (IS_LOCAL) {
