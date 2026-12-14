@@ -262,10 +262,6 @@
   </main>
 </div>
 
-<div id="lock" class="overlay" hidden>
-  <form class="card2"><h2>Second Brain</h2><p class="hint">ใส่รหัสผ่านเพื่อดูข้อมูล (ใส่ครั้งเดียวต่อเครื่อง)</p>
-    <input type="password" autocomplete="current-password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน"><button class="btn primary2">ปลดล็อก</button><p class="msg" role="status"></p></form>
-</div>
 <div id="pal" class="overlay palwrap" hidden>
   <div class="pal"><input id="palq" placeholder="ค้นหางาน กิจกรรม หรือหน้า… (Esc ปิด)" aria-label="ค้นหา" autocomplete="off"><div id="palr" role="listbox"></div></div>
 </div>
@@ -308,7 +304,7 @@ const IS_LOCAL = location.protocol.startsWith("http") && ["127.0.0.1", "localhos
 const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
 const state = {};
 let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
-let sbKey = null, gistId = null, ghToken = null, pushT = null;
+let gistId = null, ghToken = null, pushT = null;
 const stripState = o => ({ doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
 function loadInto(raw) {
   Object.keys(state).forEach(k => delete state[k]);
@@ -323,7 +319,7 @@ const save = () => {
   if (!ready) return;
   const snap = JSON.parse(JSON.stringify(state));
   if (IS_LOCAL) fetch("/api/state", { method:"POST", headers:{ "Content-Type":"application/json", "X-Brain":"1" }, body: JSON.stringify(snap) }).catch(() => {});
-  else if (IS_PAGES && sbKey && gistId && ghToken) { clearTimeout(pushT); pushT = setTimeout(pushState, 600); }
+  else if (IS_PAGES && gistId && ghToken) { clearTimeout(pushT); pushT = setTimeout(pushState, 600); }
 };
 loadInto(lsGet(KEY, {}));
 
@@ -633,52 +629,40 @@ if (IS_LOCAL) {
 }
 
 // ---------- เว็บจริง: ปลดล็อกด้วยรหัสผ่าน แล้วดึง/ส่งสถานะผ่าน Gist ลับ (เข้ารหัสทั้งคู่)
-const lockEl = () => document.getElementById("lock");
-function askPass(msg) {
-  return new Promise(resolve => {
-    const L = lockEl(); L.hidden = false; L.querySelector(".msg").textContent = msg || "";
-    const f = L.querySelector("form"), i = L.querySelector("input"); i.value = ""; i.focus();
-    f.onsubmit = e => { e.preventDefault(); const v = i.value.trim(); if (v) { L.querySelector(".msg").textContent = "กำลังปลดล็อก…"; resolve(v); } };
-  });
+const GIST_ID = "ae328ee731e385467cd65b077614806b";   // Gist ลับที่เก็บข้อมูล (ไม่อยู่ในไฟล์ของรีโป)
+async function fetchGist() {
+  const r = await fetch("https://api.github.com/gists/" + GIST_ID, { headers: ghToken ? { Authorization: "Bearer " + ghToken } : {}, cache:"no-store" });
+  if (!r.ok) throw new Error("gist " + r.status);
+  return r.json();
 }
+const gistText = async f => f.truncated ? (await fetch(f.raw_url)).text() : f.content;
 async function bootPages() {
-  let payload;
-  try { payload = await (await fetch("payload.json", { cache:"no-store" })).json(); }
-  catch (e) { lockEl().hidden = false; lockEl().querySelector(".msg").textContent = "โหลดข้อมูลไม่ได้ ลองรีเฟรชหน้า"; return; }
-  // ลิงก์พิเศษ #k=รหัส -> จำรหัสไว้ในเครื่องนี้แล้วลบออกจากแถบที่อยู่ (ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์)
-  const km = location.hash.match(/^#k=([A-Za-z0-9-]{8,64})$/);
-  if (km) { lsSet("sb-pass", km[1]); history.replaceState(null, "", location.pathname + location.search); }
-  let res = null, pass = lsGet("sb-pass", null);
-  if (pass) { try { res = await SBCrypto.open(pass, payload); } catch (e) { res = null; } }
-  let msg = "";
-  while (!res) {
-    pass = await askPass(msg);
-    try { res = await SBCrypto.open(pass, payload); lsSet("sb-pass", pass); } catch (e) { msg = "รหัสไม่ถูกต้อง ลองใหม่"; }
+  gistId = GIST_ID; ghToken = lsGet("sb-token", null);
+  try {
+    const g = await fetchGist();
+    const d = JSON.parse(await gistText(g.files["data.json"]));
+    window.LINKS_DATA = d.links || {};
+    setData({ homework:d.homework, events:d.events, updatedAt:d.updatedAt, alert:d.alert, log:d.log }, d.calendar);
+    loadInto(lsGet(KEY, {})); renderFoot(); render();
+    await pullState(g);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pullState(); });
+  } catch (e) {
+    BD.alert = "โหลดข้อมูลจาก GitHub ไม่ได้ (" + (e.message || "ไม่ทราบสาเหตุ") + ") ลองรีเฟรชอีกครั้ง"; renderFoot();
   }
-  lockEl().hidden = true;
-  sbKey = res.key; const d = res.data; gistId = d.gistId || null; ghToken = lsGet("sb-token", null);
-  window.LINKS_DATA = d.links || {};
-  setData({ homework:d.homework, events:d.events, updatedAt:d.updatedAt, alert:d.alert, log:d.log }, d.calendar);
-  loadInto(lsGet(KEY, {})); renderFoot(); render();
-  if (gistId) { await pullState(); document.addEventListener("visibilitychange", () => { if (!document.hidden) pullState(); }); }
   ready = true; render();
 }
-async function pullState() {
+async function pullState(g) {
   try {
-    const r = await fetch("https://api.github.com/gists/" + gistId, { headers: ghToken ? { Authorization: "Bearer " + ghToken } : {}, cache:"no-store" });
-    if (!r.ok) return;
-    const g = await r.json(), f = g.files && g.files["state.enc.json"]; if (!f) return;
-    const text = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
-    const d = await SBCrypto.decryptJSON(sbKey, JSON.parse(text));
+    g = g || await fetchGist(); const f = g.files["state.json"]; if (!f) return;
+    const d = JSON.parse(await gistText(f));
     if (JSON.stringify(stripState(d)) !== JSON.stringify(stripState(state))) { loadInto(d); lsSet(KEY, state); render(); }
   } catch (e) {}
 }
 async function pushState() {
   try {
-    const box = await SBCrypto.encryptJSON(sbKey, stripState(state));
-    await fetch("https://api.github.com/gists/" + gistId, { method:"PATCH",
+    await fetch("https://api.github.com/gists/" + GIST_ID, { method:"PATCH",
       headers:{ Authorization:"Bearer " + ghToken, "Content-Type":"application/json", Accept:"application/vnd.github+json" },
-      body: JSON.stringify({ files:{ "state.enc.json":{ content: JSON.stringify({ v:1, ...box }) } } }) });
+      body: JSON.stringify({ files:{ "state.json":{ content: JSON.stringify(stripState(state)) } } }) });
   } catch (e) {}
 }
 function openSync() {

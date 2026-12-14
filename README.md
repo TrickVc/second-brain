@@ -1,1 +1,1 @@
-Personal planner. Data is encrypted.
+Personal planner (page code only; data is not stored in this repo).
