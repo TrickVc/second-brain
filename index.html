@@ -301,6 +301,7 @@ const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JS
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 // แหล่งเก็บข้อมูล: เปิดบนเครื่อง (127.0.0.1) -> ไฟล์ state.json ผ่าน server.py · เปิดบนเว็บจริง -> Gist ลับที่เข้ารหัส (ซิงก์ทุกเครื่อง ต้องตั้งโทเคนครั้งเดียว) · อย่างอื่น -> เก็บในเบราว์เซอร์นี้
 const IS_LOCAL = location.protocol.startsWith("http") && ["127.0.0.1", "localhost"].includes(location.hostname);
+const GIST_ID = "ae328ee731e385467cd65b077614806b";   // Gist ลับที่เก็บข้อมูล (ไม่อยู่ในไฟล์ของรีโป)
 const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
 const state = {};
 let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
@@ -625,11 +626,10 @@ if (IS_LOCAL) {
     ready = true; save(); render();
   });
 } else if (IS_PAGES) {
-  bootPages();
+  bootPages().catch(e => { BD.alert = "เริ่มระบบไม่สำเร็จ: " + (e.message || e); renderFoot(); });
 }
 
 // ---------- เว็บจริง: ปลดล็อกด้วยรหัสผ่าน แล้วดึง/ส่งสถานะผ่าน Gist ลับ (เข้ารหัสทั้งคู่)
-const GIST_ID = "ae328ee731e385467cd65b077614806b";   // Gist ลับที่เก็บข้อมูล (ไม่อยู่ในไฟล์ของรีโป)
 async function fetchGist() {
   const r = await fetch("https://api.github.com/gists/" + GIST_ID, { headers: ghToken ? { Authorization: "Bearer " + ghToken } : {}, cache:"no-store" });
   if (!r.ok) throw new Error("gist " + r.status);
