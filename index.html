@@ -583,6 +583,16 @@
     .focus{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;overflow:visible;margin-right:0;padding-right:0}
     .focus>.fc{flex:none}
   }
+
+  /* ===== loop 12: status stages ===== */
+  .stsel{appearance:none;-webkit-appearance:none;cursor:pointer;font:500 12.5px var(--font);color:var(--soft);background:#16181d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237c808b' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 9px center;border:1px solid var(--line);border-radius:8px;padding:6px 26px 6px 10px;margin-left:auto}
+  .stsel:hover{border-color:rgba(255,255,255,.2)}
+  .stsel option{background:#16181d;color:#ececf1}
+  .stsel.st-interested{color:#9db4ff;border-color:rgba(109,141,255,.4)}
+  .stsel.st-applied{color:#f0b955;border-color:rgba(240,185,85,.4);background-color:rgba(240,185,85,.08)}
+  .stsel.st-accepted{color:#5fd4a0;border-color:rgba(95,212,160,.45);background-color:rgba(95,212,160,.1)}
+  .stsel.st-rejected{color:#ff8f8f;border-color:rgba(255,107,107,.4);background-color:rgba(255,107,107,.08)}
+  .evc .evf .x{margin-left:0 !important}
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
@@ -654,11 +664,11 @@ const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
 const state = {};
 let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
 let gistId = null, ghToken = null, pushT = null;
-const stripState = o => ({ subs:o.subs, snooze:o.snooze, notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
+const stripState = o => ({ evstatus:o.evstatus, subs:o.subs, snooze:o.snooze, notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
 function loadInto(raw) {
   Object.keys(state).forEach(k => delete state[k]);
   Object.assign(state, raw || {});
-  Object.assign(state, { subs:state.subs||{}, snooze:state.snooze||{}, notes:state.notes||{}, doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
+  Object.assign(state, { evstatus:state.evstatus||{}, subs:state.subs||{}, snooze:state.snooze||{}, notes:state.notes||{}, doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
   Object.keys(state.subs).forEach(k => { if (!state.subs[k] || !state.subs[k].length) delete state.subs[k]; });
   // อัปเดตข้อมูล seed ทุกครั้ง แต่ไม่เอาตัวที่ผู้ใช้ลบไปคืน
   SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
@@ -672,7 +682,7 @@ const save0 = () => {
   else if (IS_PAGES && gistId && ghToken) { clearTimeout(pushT); pushT = setTimeout(pushState, 600); }
 };
 loadInto(lsGet(KEY, {}));
-const UNDO_KEYS = ["done","skip","custom","events","removed","snooze"];
+const UNDO_KEYS = ["done","skip","custom","events","removed","snooze","evstatus"];
 const undoSnap = () => JSON.stringify(UNDO_KEYS.reduce((o,k) => (o[k] = state[k], o), {}));
 let lastSnap = undoSnap(), undoing = false;
 const save = () => {
@@ -871,9 +881,13 @@ function eventCard(e) {
     d.append(el("div", "ai", [e.note, e.warn ? "⚠ " + e.warn : ""].filter(Boolean).join("\n\n"))); c.append(d); }
   const foot = el("div", "evf");
   linksOf(e).forEach(x => { const a = el("a", "btn go", x.l + " ↗"); a.href = x.u; a.target = "_blank"; a.rel = "noopener noreferrer"; foot.append(a); });
-  const lb = el("label", "going"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!e.going;
-  cb.onchange = ev => { e.going = ev.target.checked; if (e.going) window._pop = e.id; save(); render(); };
-  lb.append(cb, document.createTextNode(" Applied / going")); foot.append(lb);
+  const ST = [["", "Set status"], ["interested", "Interested"], ["applied", "Applied"], ["accepted", "Accepted"], ["rejected", "Rejected"]];
+  const cur = (state.evstatus || {})[e.id] || (e.going ? "applied" : "");
+  const sel = el("select", "stsel st-" + (cur || "none")); sel.setAttribute("aria-label", "Status for " + e.title);
+  ST.forEach(([v, l]) => { const o = el("option", "", l); o.value = v; if (v === cur) o.selected = true; sel.append(o); });
+  sel.onchange = () => { state.evstatus = state.evstatus || {}; if (sel.value) state.evstatus[e.id] = sel.value; else delete state.evstatus[e.id];
+    e.going = ["applied", "accepted"].includes(sel.value); if (e.going) window._pop = e.id; save(); render(); };
+  foot.append(sel);
   const del = el("button", "x", "Remove"); del.title = "Remove this event (you can undo right after)"; del.onclick = () => { state.removed.push(e.id); state.events = state.events.filter(v => v !== e); save(); render(); };
   foot.append(del); c.append(foot); return c;
 }
@@ -962,7 +976,7 @@ function render() {
   { const bar = el("div", "chips"); bar.dataset.v = "events";
     [[null, "All"], ["fit", "Portfolio fit"], ["applied", "Applied"]].forEach(([k, l]) => { const b = el("button", "chip" + ((ui.evf || null) === k ? " on" : ""), l); b.onclick = () => { ui.evf = k; applyUi(); render(); }; bar.append(b); });
     page.append(bar); }
-  const ef = e => ui.evf === "fit" ? fits(e) : ui.evf === "applied" ? !!e.going : true;
+  const ef = e => ui.evf === "fit" ? fits(e) : ui.evf === "applied" ? (!!e.going || ["applied","accepted"].includes((state.evstatus || {})[e.id])) : true;
   const evs = state.events.filter(isOpen).filter(ef).sort((a, b) => (a.d||"9").localeCompare(b.d||"9"));
   const money = evs.filter(e => e.prize), other = evs.filter(e => !e.prize);
   const ml = el("div", "ev-grid");
