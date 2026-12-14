@@ -484,12 +484,32 @@
     .ai2 small{display:none}
     .sortseg{margin-left:0;width:100%}
   }
+
+  /* ===== loop 3 ===== */
+  .skip{position:fixed;left:12px;top:-60px;z-index:100;background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none;transition:top .15s}
+  .skip:focus{top:12px}
+  .aday.none .free{color:#6b707c}
+  .empty{color:#7d818c}
+  /* subtasks, Things-style checklist */
+  .subct{margin-left:10px;font:500 11px var(--font);color:var(--mute);background:rgba(255,255,255,.06);border-radius:999px;padding:2px 8px;vertical-align:1px}
+  .subct:empty{display:none}
+  .subs{margin-top:10px;display:flex;flex-direction:column;gap:2px}
+  .sub{display:flex;align-items:center;gap:10px;padding:6px 4px;border-radius:7px;font-size:13.5px;color:var(--soft);cursor:pointer}
+  .sub:hover{background:rgba(255,255,255,.04)}
+  .sub input{width:15px;height:15px;accent-color:var(--accent);flex:none;margin:0}
+  .sub.d span{text-decoration:line-through;color:var(--mute)}
+  .sub span{flex:1;min-width:0}
+  .subx{all:unset;cursor:pointer;width:22px;height:22px;text-align:center;line-height:20px;color:var(--mute);border-radius:6px;opacity:0}
+  .sub:hover .subx,.subx:focus-visible{opacity:1}.subx:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .subadd input{width:100%;box-sizing:border-box;background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.12);padding:7px 4px;color:var(--text);font:400 13.5px var(--font)}
+  .subadd input:focus{outline:none;border-bottom-color:var(--accent)}
+  @media (hover:none){.subx{opacity:.7}}
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
 <div class="app" id="app">
   <aside class="rail">
-    <div class="top"><div class="brand"><span class="mark"></span><span class="n brandname">Second Brain</span></div><button class="toggle" id="toggle" aria-label="Toggle sidebar" title="Toggle sidebar"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14"/></svg></button></div>
+    <a class="skip" href="#page">Skip to content</a><div class="top"><div class="brand"><span class="mark"></span><span class="n brandname">Second Brain</span></div><button class="toggle" id="toggle" aria-label="Toggle sidebar" title="Toggle sidebar"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14"/></svg></button></div>
     <button class="searchbtn" id="searchbtn" aria-label="Search"><span>Search</span><kbd>⌘K</kbd></button>
     <nav id="nav" aria-label="Sections"></nav>
     <div class="foot" id="foot"></div>
@@ -552,11 +572,11 @@ const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
 const state = {};
 let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
 let gistId = null, ghToken = null, pushT = null;
-const stripState = o => ({ snooze:o.snooze, notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
+const stripState = o => ({ subs:o.subs, snooze:o.snooze, notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
 function loadInto(raw) {
   Object.keys(state).forEach(k => delete state[k]);
   Object.assign(state, raw || {});
-  Object.assign(state, { snooze:state.snooze||{}, notes:state.notes||{}, doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
+  Object.assign(state, { subs:state.subs||{}, snooze:state.snooze||{}, notes:state.notes||{}, doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
   // อัปเดตข้อมูล seed ทุกครั้ง แต่ไม่เอาตัวที่ผู้ใช้ลบไปคืน
   SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
     if (i >= 0) state.events[i] = { ...s, going: state.events[i].going }; else if (!state.removed.includes(s.id)) state.events.push({...s}); });
@@ -632,6 +652,8 @@ function item({ id, title, meta, d, prize, note, warn, ai, done, skip, onDone, a
   const cb = el("input"); cb.type = "checkbox"; cb.checked = !!done; cb.setAttribute("aria-label", "Done: " + title);
   cb.onclick = e => e.stopPropagation(); cb.onchange = e => onDone(e.target.checked);
   const mid = el("div"); mid.append(el("div", "t", title), el("div", "m", meta));
+  const subct = el("span", "subct"); mid.firstChild.append(subct);
+  const refreshSub = () => { const sl = (state.subs || {})[id]; subct.textContent = sl && sl.length ? sl.filter(x => x.d).length + "/" + sl.length : ""; }; refreshSub();
   const right = el("div", "right");
   if (prize) right.append(el("span", "prize", prize));
   const b = !done && d ? badge(d) : null; if (b) right.append(b);
@@ -641,6 +663,16 @@ function item({ id, title, meta, d, prize, note, warn, ai, done, skip, onDone, a
   const det = el("div", "detail");
   if (note) det.append(el("p", "", note));
   if (warn) det.append(el("p", "warn", "⚠ " + warn));
+  { const box = el("div", "subs"); const list = (state.subs = state.subs || {})[id] = (state.subs[id] || []);
+    const draw = () => { box.innerHTML = "";
+      list.forEach((st, i) => { const r = el("label", "sub" + (st.d ? " d" : "")); const c = el("input"); c.type = "checkbox"; c.checked = !!st.d; c.setAttribute("aria-label", st.t);
+        c.onchange = () => { st.d = c.checked; save(); draw(); refreshSub(); };
+        const x = el("button", "subx", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove step"); x.onclick = e => { e.preventDefault(); list.splice(i, 1); if (!list.length) delete state.subs[id]; save(); draw(); refreshSub(); };
+        r.append(c, el("span", "", st.t), x); box.append(r); });
+      const f = el("form", "subadd"); const inp = el("input"); inp.placeholder = "Add a step…"; inp.setAttribute("aria-label", "Add a step to " + title);
+      f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; (state.subs[id] = state.subs[id] || list).push({ t: v, d: false }); if (!list.includes(state.subs[id][0])) {} save(); draw(); refreshSub(); box.querySelector(".subadd input").focus(); };
+      f.append(inp); box.append(f); };
+    draw(); box.addEventListener("click", e => e.stopPropagation()); det.append(box); }
   { const ta = el("textarea", "note"); ta.rows = 2; ta.placeholder = "Add a note…"; ta.value = (state.notes || {})[id] || ""; ta.setAttribute("aria-label", "Note for " + title);
     let nt; ta.addEventListener("input", () => { clearTimeout(nt); nt = setTimeout(() => { state.notes = state.notes || {}; if (ta.value.trim()) state.notes[id] = ta.value; else delete state.notes[id]; save(); }, 500); });
     ta.addEventListener("click", e => e.stopPropagation()); det.append(ta); }
@@ -861,7 +893,7 @@ function render() {
   const items = [["overview","Overview","home",counts.overdue,true],["homework","Homework","list",hw],["events","Events","trophy",money.length + other.length],["todo","My to-do","check",state.custom.filter(c => !state.done[c.id]).length]];
   const nav = document.getElementById("nav"); nav.innerHTML = "";
   items.forEach(([id, label, icon, n, hot]) => {
-    const a = el("a", (ui.view === id ? "on " : "") + (hot && n ? "hot" : "")); a.href = "#" + id; a.title = label;
+    const a = el("a", (ui.view === id ? "on " : "") + (hot && n ? "hot" : "")); a.href = "#" + id; a.title = label; if (ui.view === id) a.setAttribute("aria-current", "page");
     a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[icon] || ICONS.check) + '</svg>';
     a.append(el("span", "lb", label), el("b", "", String(n)));
     a.onclick = e => { e.preventDefault(); ui.view = id; applyUi(); render(); window.scrollTo(0, 0); };
