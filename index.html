@@ -546,6 +546,15 @@
     .cal .sh span:last-child{flex-basis:100%;margin-top:2px}
     #cal .cell{min-height:64px}
   }
+
+  /* ===== loop 9: no big numerals, visible Remove ===== */
+  .fc .when{font-size:13px;font-weight:500;color:var(--soft);margin:2px 0 8px}
+  .fc .ttl{font-size:16px;font-weight:600;line-height:1.4;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+  .fc .ttl small{display:block;margin-top:4px;font-weight:400;font-size:12.5px;color:var(--mute)}
+  .evc .evf .x{position:static !important;opacity:1 !important;background:none;color:var(--mute);margin-left:auto;font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);cursor:pointer}
+  .evc .evf .x:hover{color:#ff8f8f;border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+  .evc .evf .going{margin-left:0 !important}
+  .evc.done{opacity:.6}
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
@@ -767,8 +776,8 @@ function renderFocus(live) {
   const f = document.getElementById("focus"); f.innerHTML = "";
 
   const c1 = el("div", "fc"); c1.append(el("h3", "", "Next due"));
-  if (next) { const n = daysLeft(next.d); const b = el("div", "big"); b.append(el("b", "", String(n)), el("span", "", n === 0 ? "today" : "days")); c1.append(b);
-    const sb = el("div", "sub", next.title); sb.append(el("small", "", "  · " + next.cls)); c1.append(sb);
+  if (next) { const n = daysLeft(next.d); c1.append(el("div", "when", n === 0 ? "Due today" : n === 1 ? "Due tomorrow" : "Due in " + n + " days"));
+    const sb = el("div", "sub ttl", next.title); sb.append(el("small", "", next.cls || "")); c1.append(sb);
     nextList.slice(1, 3).forEach(u => { const r = el("div", "mini"); r.append(el("span", "", u.title), el("b", "", daysLeft(u.d) + "d")); c1.append(r); }); }
   else c1.append(el("div", "sub", "Nothing due soon"));
 
@@ -779,8 +788,8 @@ function renderFocus(live) {
   const t = el("div", "ringtxt"); t.append(el("b", "", doneN + " / " + total), el("span", "", "tasks completed"), el("span", "streak", streak() ? streak() + "-day streak" : "Tick a task to start a streak")); w.append(t); c2.append(w);
 
   const c3 = el("div", "fc"); c3.append(el("h3", "", "Closing soon"));
-  if (money) { const n = daysLeft(money.d); const b = el("div", "big"); b.append(el("b", "", String(n)), el("span", "", "days")); c3.append(b);
-    const sb = el("div", "sub", money.title); sb.append(el("small", "", "  · " + money.prize)); c3.append(sb); }
+  if (money) { const n = daysLeft(money.d); c3.append(el("div", "when", n === 0 ? "Closes today" : n === 1 ? "Closes tomorrow" : "Closes in " + n + " days"));
+    const sb = el("div", "sub ttl", money.title); if (money.prize) sb.append(el("small", "", money.prize)); c3.append(sb); }
   else c3.append(el("div", "sub", "None yet"));
   f.append(c1, c2, c3);
 }
@@ -811,7 +820,7 @@ function renderCal(live) {
 }
 
 const ui = lsGet("trick-brain-ui", { view:"overview", collapsed:false });
-if (!["overview","homework","events","todo"].includes(ui.view)) ui.view = "overview";
+if (!["overview","homework","events"].includes(ui.view)) ui.view = "overview";
 function applyUi() {
   document.documentElement.dataset.view = ui.view;
   document.getElementById("app").classList.toggle("collapsed", !!ui.collapsed);
@@ -835,7 +844,7 @@ function eventCard(e) {
   const lb = el("label", "going"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!e.going;
   cb.onchange = ev => { e.going = ev.target.checked; if (e.going) window._pop = e.id; save(); render(); };
   lb.append(cb, document.createTextNode(" Applied / going")); foot.append(lb);
-  const del = el("button", "x", "Delete"); del.onclick = () => { state.removed.push(e.id); state.events = state.events.filter(v => v !== e); save(); render(); };
+  const del = el("button", "x", "Remove"); del.title = "Remove this event (you can undo right after)"; del.onclick = () => { state.removed.push(e.id); state.events = state.events.filter(v => v !== e); save(); render(); };
   foot.append(del); c.append(foot); return c;
 }
 
@@ -942,7 +951,7 @@ function render() {
   renderFocus(live); renderWeek(live); renderCal(live); renderLog(); window._pop = null;
   const urgent = counts.overdue;
   const hw = counts.overdue + counts.soon + counts.check;
-  const items = [["overview","Overview","home",counts.overdue,true],["homework","Homework","list",hw],["events","Events","trophy",money.length + other.length],["todo","My to-do","check",state.custom.filter(c => !state.done[c.id]).length]];
+  const items = [["overview","Overview","home",counts.overdue,true],["homework","Homework","list",hw],["events","Events","trophy",money.length + other.length]];
   const nav = document.getElementById("nav"); nav.innerHTML = "";
   items.forEach(([id, label, icon, n, hot]) => {
     const a = el("a", (ui.view === id ? "on " : "") + (hot && n ? "hot" : "")); a.href = "#" + id; a.title = label; if (ui.view === id) a.setAttribute("aria-current", "page");
@@ -974,11 +983,10 @@ document.getElementById("today").textContent = today.toLocaleDateString("en-GB",
 (function () {
   const wrap = document.getElementById("pal"), q = document.getElementById("palq"), out = document.getElementById("palr");
   let results = [], sel = 0;
-  const views = [["overview", "Overview"], ["homework", "Homework"], ["events", "Events"], ["todo", "My to-do"]];
+  const views = [["overview", "Overview"], ["homework", "Homework"], ["events", "Events"]];
   function all() {
     const r = views.map(([v, l]) => ({ label: l, sub: "Go to page", view: v }));
     DATA.flatMap(g => g.items).forEach(i => r.push({ label: i.title, sub: "Homework · " + (i.cls || ""), view: "homework", id: i.id }));
-    state.custom.forEach(i => r.push({ label: i.title, sub: "My to-do", view: "todo", id: i.id }));
     state.events.filter(isOpen).forEach(e => r.push({ label: e.title, sub: "Event · " + (e.date || ""), view: "events", id: e.id }));
     return r;
   }
@@ -1067,10 +1075,9 @@ function openSync() {
 
 <div id="toast" class="toast" role="status" aria-live="polite"><span></span><button type="button">Undo</button></div>
 <div id="keysdlg" class="overlay" hidden><div class="card2"><h2>Keyboard shortcuts</h2>
-  <div class="keys"><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span><span>Overview · Homework · Events · My to-do</span>
+  <div class="keys"><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span><span>Overview · Homework · Events</span>
   <span><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></span><span>Search</span>
   <span><kbd>J</kbd> <kbd>K</kbd></span><span>Move down / up the task list, <kbd>Space</kbd> to tick</span>
-  <span><kbd>N</kbd></span><span>New task (opens My to-do)</span>
   <span><kbd>[</kbd></span><span>Collapse sidebar</span>
   <span><kbd>?</kbd></span><span>This sheet</span><span><kbd>Esc</kbd></span><span>Close</span></div></div></div>
 <script>
@@ -1085,13 +1092,12 @@ function openSync() {
     const tag = (e.target.tagName || "").toLowerCase();
     if (e.metaKey || e.ctrlKey || e.altKey || tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
     const k = e.key;
-    if ("1234".includes(k) && k) go(["overview", "homework", "events", "todo"][+k - 1]);
+    if ("123".includes(k) && k) go(["overview", "homework", "events"][+k - 1]);
     else if (k === "j" || k === "k") { const rows = [...document.querySelectorAll('#page .item .row input[type=checkbox]')].filter(i => i.offsetParent);
       if (rows.length) { const cur = rows.indexOf(document.activeElement); const nx = rows[Math.max(0, Math.min(rows.length - 1, cur + (k === "j" ? 1 : -1)))] || rows[0]; nx.focus(); nx.scrollIntoView({ block: "center", behavior: "smooth" }); } }
     else if (k === "?") dlg.hidden = !dlg.hidden;
     else if (k === "[") { ui.collapsed = !ui.collapsed; applyUi(); }
     else if (k === "/") { e.preventDefault(); document.getElementById("searchbtn").click(); }
-    else if (k === "n" || k === "N") { e.preventDefault(); go("todo"); setTimeout(() => { const i = document.querySelector("#mine form.add input"); i && i.focus(); }, 30); }
   });
   const sb = document.getElementById("searchbtn"); const hint = document.createElement("button"); hint.className = "linkbtn"; hint.textContent = "Shortcuts  ?"; hint.onclick = () => { dlg.hidden = false; };
   const foot = document.getElementById("foot"); new MutationObserver(() => { if (!foot.querySelector(".kbhint")) { hint.classList.add("kbhint"); foot.append(document.createElement("br"), hint); } }).observe(foot, { childList: true });
