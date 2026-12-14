@@ -434,6 +434,26 @@
   .list>.item{border-radius:12px}
   .chips{margin:18px 0 6px}
   .empty{padding:14px 4px;color:var(--mute);font-size:13.5px}
+
+  /* ===== loop 1 ===== */
+  /* dense single-column task rows, Linear/Things style */
+  #page .list{display:flex;flex-direction:column;align-items:stretch;gap:0;border:1px solid var(--line) !important;border-radius:12px;overflow:hidden;background:#111317 !important}
+  #page .list>.item{width:100%;max-width:none;box-sizing:border-box;border:0 !important;border-radius:0;border-bottom:1px solid var(--line) !important;background:transparent !important;transform:none !important}
+  #page .list>.item:last-child{border-bottom:0 !important}
+  #page .list>.item:hover{background:rgba(255,255,255,.03) !important}
+  #page .list>.empty{padding:16px}
+  /* quieter KPIs: neutral numbers, tiny status dot */
+  .kpi b{color:var(--text) !important;font-weight:500;font-size:20px}
+  .kpi span{position:relative;padding-left:11px}
+  .kpi span::before{content:"";position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--accent)}
+  .kpi.red span::before{background:#ff7b72}.kpi.amber span::before{background:#f0b955}
+  /* alert: smaller, dismissible */
+  .alert.data{position:relative;padding-right:40px;font-size:13px;line-height:1.55}
+  .alertx{all:unset;cursor:pointer;position:absolute;top:8px;right:10px;width:24px;height:24px;line-height:22px;text-align:center;border-radius:6px;color:var(--mute);font-size:18px}
+  .alertx:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  /* notes */
+  textarea.note{width:100%;box-sizing:border-box;margin-top:10px;resize:vertical;min-height:54px;background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:var(--text);font:400 13px/1.5 var(--font)}
+  textarea.note:focus{outline:none;border-color:rgba(109,141,255,.6)}
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
@@ -501,11 +521,11 @@ const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
 const state = {};
 let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
 let gistId = null, ghToken = null, pushT = null;
-const stripState = o => ({ doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
+const stripState = o => ({ notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
 function loadInto(raw) {
   Object.keys(state).forEach(k => delete state[k]);
   Object.assign(state, raw || {});
-  Object.assign(state, { doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
+  Object.assign(state, { notes:state.notes||{}, doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
   // อัปเดตข้อมูล seed ทุกครั้ง แต่ไม่เอาตัวที่ผู้ใช้ลบไปคืน
   SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
     if (i >= 0) state.events[i] = { ...s, going: state.events[i].going }; else if (!state.removed.includes(s.id)) state.events.push({...s}); });
@@ -590,6 +610,9 @@ function item({ id, title, meta, d, prize, note, warn, ai, done, skip, onDone, a
   const det = el("div", "detail");
   if (note) det.append(el("p", "", note));
   if (warn) det.append(el("p", "warn", "⚠ " + warn));
+  { const ta = el("textarea", "note"); ta.rows = 2; ta.placeholder = "Add a note…"; ta.value = (state.notes || {})[id] || ""; ta.setAttribute("aria-label", "Note for " + title);
+    let nt; ta.addEventListener("input", () => { clearTimeout(nt); nt = setTimeout(() => { state.notes = state.notes || {}; if (ta.value.trim()) state.notes[id] = ta.value; else delete state.notes[id]; save(); }, 500); });
+    ta.addEventListener("click", e => e.stopPropagation()); det.append(ta); }
   if (ai) { const a = el("div", "ai"); a.append(el("h4", "", "How AI can help"), document.createTextNode(ai)); det.append(a); }
   const acts = el("div", "acts");
   links.forEach(x => { const a = el("a", "btn go", x.l + " ↗"); a.href = x.u; a.target = "_blank"; a.rel = "noopener noreferrer"; acts.append(a); });
@@ -795,7 +818,9 @@ function renderFoot() {
   f.innerHTML = mode + "<br>Updated: " + (BD.updatedAt || "-");
   if (IS_PAGES) { const b = el("button", "linkbtn", ghToken ? "Change sync token" : "Set up sync"); b.onclick = openSync; f.append(el("br"), b); }
   document.querySelectorAll(".alert.data").forEach(x => x.remove());
-  if (BD.alert) { const a = el("div", "alert data", BD.alert); document.querySelector(".head").after(a); }
+  if (BD.alert && lsGet("trick-brain-dismiss", "") !== BD.alert) { const a = el("div", "alert data", BD.alert);
+    const x = el("button", "alertx", "×"); x.setAttribute("aria-label", "Dismiss"); x.onclick = () => { lsSet("trick-brain-dismiss", BD.alert); a.remove(); }; a.append(x);
+    document.querySelector(".head").after(a); }
 }
 (() => { const h = new Date().getHours(); document.getElementById("hello").textContent = (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + ", Trick"; })();
 document.getElementById("today").textContent = today.toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
