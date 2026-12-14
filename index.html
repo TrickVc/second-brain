@@ -401,8 +401,41 @@
   .ok{color:var(--accent)}
   .btn.primary2,.add button{background:var(--accent);color:#fff;border:0}
   .big b{font-size:40px}
+
+  /* ================= v9 : polish pass ================= */
+  ::selection{background:rgba(109,141,255,.35);color:#fff}
+  html{color-scheme:dark;scrollbar-color:#2a2d34 transparent;scrollbar-width:thin}
+  *::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-thumb{background:#262930;border-radius:10px;border:2px solid #0b0c0e}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+  body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+  .big b,.kpi b,.badge,.mini b,.cell .n,.ringtxt b,.logrow .at,.dt,.m{font-variant-numeric:tabular-nums}
+  .alert{border:1px solid rgba(240,185,85,.28) !important;border-left:1px solid rgba(240,185,85,.28) !important;border-radius:10px !important}
+  /* chips */
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+  .chip{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--soft);font:500 12.5px/1 var(--font);transition:background .15s,border-color .15s,color .15s}
+  .chip:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .chip.on{background:rgba(109,141,255,.14);border-color:rgba(109,141,255,.5);color:#fff}
+  .chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:60;display:flex;align-items:center;gap:14px;background:#1a1c21;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px 10px 16px;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:opacity .22s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.2,.8,.2,1)}
+  .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast button{all:unset;cursor:pointer;color:var(--accent);font-weight:600;padding:4px 8px;border-radius:6px}
+  .toast button:hover{background:rgba(109,141,255,.14)}
+  @media (max-width:900px){.toast{bottom:84px}}
+  /* shortcuts sheet */
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:14px 0 4px;font-size:13.5px;color:var(--soft)}
+  .keys kbd,.sheetk kbd{font:500 11.5px var(--font);padding:3px 7px;border-radius:6px;background:#1a1c21;border:1px solid rgba(255,255,255,.12);color:var(--text)}
+  /* micro-interaction */
+  .item,.evc,.fc{transition:border-color .18s,background .18s,transform .18s cubic-bezier(.2,.8,.2,1)}
+  .item:hover,.evc:hover{transform:translateY(-1px)}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+  .list{background:transparent !important;border:0 !important;padding:0 !important;display:flex;flex-direction:column;gap:8px}
+  .list>.item{border-radius:12px}
+  .chips{margin:18px 0 6px}
+  .empty{padding:14px 4px;color:var(--mute);font-size:13.5px}
 </style>
-</head>
+<meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
 <div class="app" id="app">
   <aside class="rail">
@@ -477,7 +510,7 @@ function loadInto(raw) {
   SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
     if (i >= 0) state.events[i] = { ...s, going: state.events[i].going }; else if (!state.removed.includes(s.id)) state.events.push({...s}); });
 }
-const save = () => {
+const save0 = () => {
   lsSet(KEY, state);
   if (!ready) return;
   const snap = JSON.parse(JSON.stringify(state));
@@ -485,6 +518,21 @@ const save = () => {
   else if (IS_PAGES && gistId && ghToken) { clearTimeout(pushT); pushT = setTimeout(pushState, 600); }
 };
 loadInto(lsGet(KEY, {}));
+const UNDO_KEYS = ["done","skip","custom","events","removed"];
+const undoSnap = () => JSON.stringify(UNDO_KEYS.reduce((o,k) => (o[k] = state[k], o), {}));
+let lastSnap = undoSnap(), undoing = false;
+const save = () => {
+  const now = undoSnap();
+  if (!undoing && now !== lastSnap && window.toast) {
+    const prev = JSON.parse(lastSnap), p = JSON.parse(now);
+    const msg = Object.keys(p.done||{}).filter(k=>p.done[k]).length > Object.keys(prev.done||{}).filter(k=>prev.done[k]).length ? "Marked done"
+      : (p.removed||[]).length > (prev.removed||[]).length || (p.custom||[]).length < (prev.custom||[]).length ? "Deleted"
+      : (p.custom||[]).length > (prev.custom||[]).length ? "Task added" : "Updated";
+    const snapshot = lastSnap;
+    window.toast(msg, () => { undoing = true; Object.assign(state, JSON.parse(snapshot)); save(); undoing = false; lastSnap = undoSnap(); render(); });
+  }
+  lastSnap = now; save0();
+};
 
 const today = new Date(); today.setHours(0,0,0,0);
 const daysLeft = d => d ? Math.round((new Date(d+"T00:00:00") - today) / 864e5) : null;
@@ -669,12 +717,22 @@ function render() {
   const page = document.getElementById("page"); page.innerHTML = "";
   const counts = {};
   const live = i => !state.done[i.id] && !state.skip[i.id];
+  const subjKey = i => { const c = (i.cls || "").toLowerCase(); const m = SUBJECTS.find(x => c.includes(x[0])); return m ? m[0] : "other"; };
+  const sf = i => !ui.subj || subjKey(i) === ui.subj;
+  { const keys = [...new Set(DATA.flatMap(g => g.items).filter(live).map(subjKey))];
+    if (ui.subj && !keys.includes(ui.subj)) ui.subj = null;
+    const bar = el("div", "chips"); bar.dataset.v = "homework";
+    const mk = (k, label, color) => { const b = el("button", "chip" + ((ui.subj || null) === k ? " on" : ""), label); if (color) b.style.setProperty("--c", color);
+      b.onclick = () => { ui.subj = k; applyUi(); render(); }; bar.append(b); };
+    mk(null, "All");
+    keys.forEach(k => mk(k, k === "ไทย" ? "Thai" : k.replace(/\b\w/g, c => c.toUpperCase()), (SUBJECTS.find(x => x[0] === k) || [])[1]));
+    if (keys.length > 1) page.append(bar); }
 
   DATA.forEach(g => {
     const list = el("div", "list");
-    g.items.filter(live).forEach(it => list.append(workItem(it)));
+    g.items.filter(live).filter(sf).forEach(it => list.append(workItem(it)));
     const open = g.items.filter(live).length;
-    if (!open) list.append(el("div", "empty", g.id === "overdue" ? "Nothing overdue" : g.id === "soon" ? "Nothing upcoming" : "Nothing here"));
+    if (!list.children.length) list.append(el("div", "empty", ui.subj && open ? "Nothing here for this subject" : g.id === "overdue" ? "Nothing overdue" : g.id === "soon" ? "Nothing upcoming" : "Nothing here"));
     counts[g.id] = open;
     if (g.fold) {
       const d = el("details", "collapsible"); const sm = el("summary");
@@ -835,6 +893,36 @@ function openSync() {
     else d.querySelector(".msg").textContent = "โทเคนไม่ถูกต้อง (ต้องขึ้นต้นด้วย ghp_ หรือ github_pat_)"; };
   d.querySelector(".cancel").onclick = () => { d.hidden = true; };
 }
+</script>
+
+<div id="toast" class="toast" role="status" aria-live="polite"><span></span><button type="button">Undo</button></div>
+<div id="keysdlg" class="overlay" hidden><div class="card2"><h2>Keyboard shortcuts</h2>
+  <div class="keys"><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span><span>Overview · Homework · Events · My to-do</span>
+  <span><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></span><span>Search</span>
+  <span><kbd>N</kbd></span><span>New task (opens My to-do)</span>
+  <span><kbd>[</kbd></span><span>Collapse sidebar</span>
+  <span><kbd>?</kbd></span><span>This sheet</span><span><kbd>Esc</kbd></span><span>Close</span></div></div></div>
+<script>
+(function () {
+  const t = document.getElementById("toast"), msg = t.firstElementChild, btn = t.lastElementChild; let tm;
+  window.toast = (text, undo) => { msg.textContent = text; btn.onclick = () => { t.classList.remove("show"); undo(); }; t.classList.add("show"); clearTimeout(tm); tm = setTimeout(() => t.classList.remove("show"), 6000); };
+  const dlg = document.getElementById("keysdlg");
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.hidden = true; });
+  const go = v => { ui.view = v; applyUi(); render(); window.scrollTo(0, 0); };
+  addEventListener("keydown", e => {
+    if (e.key === "Escape") { dlg.hidden = true; return; }
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (e.metaKey || e.ctrlKey || e.altKey || tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
+    const k = e.key;
+    if ("1234".includes(k) && k) go(["overview", "homework", "events", "todo"][+k - 1]);
+    else if (k === "?") dlg.hidden = !dlg.hidden;
+    else if (k === "[") { ui.collapsed = !ui.collapsed; applyUi(); }
+    else if (k === "/") { e.preventDefault(); document.getElementById("searchbtn").click(); }
+    else if (k === "n" || k === "N") { e.preventDefault(); go("todo"); setTimeout(() => { const i = document.querySelector("#mine form.add input"); i && i.focus(); }, 30); }
+  });
+  const sb = document.getElementById("searchbtn"); const hint = document.createElement("button"); hint.className = "linkbtn"; hint.textContent = "Shortcuts  ?"; hint.onclick = () => { dlg.hidden = false; };
+  const foot = document.getElementById("foot"); new MutationObserver(() => { if (!foot.querySelector(".kbhint")) { hint.classList.add("kbhint"); foot.append(document.createElement("br"), hint); } }).observe(foot, { childList: true });
+})();
 </script>
 </body>
 </html>
