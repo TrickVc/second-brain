@@ -719,7 +719,7 @@ const IS_PAGES = location.protocol.startsWith("http") && !IS_LOCAL;
 const state = {};
 let ready = !IS_LOCAL && !IS_PAGES;   // รอโหลดข้อมูลจากไฟล์/Gist ก่อนค่อยเขียนทับ
 let gistId = null, ghToken = null, pushT = null;
-const stripState = o => ({ evstatus:o.evstatus, subs:o.subs, snooze:o.snooze, notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
+const stripState = o => ({ ts:o.ts, evstatus:o.evstatus, subs:o.subs, snooze:o.snooze, notes:o.notes, doneAt:o.doneAt, done:o.done, skip:o.skip, custom:o.custom, events:o.events, removed:o.removed, open:o.open });
 function loadInto(raw) {
   Object.keys(state).forEach(k => delete state[k]);
   Object.assign(state, raw || {});
@@ -728,8 +728,11 @@ function loadInto(raw) {
   // อัปเดตข้อมูล seed ทุกครั้ง แต่ไม่เอาตัวที่ผู้ใช้ลบไปคืน
   SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
     if (i >= 0) state.events[i] = { ...s, going: state.events[i].going }; else if (!state.removed.includes(s.id)) state.events.push({...s}); });
+  _sig = sigOf();
 }
+let _sig = null; const sigOf = () => JSON.stringify(stripState({ ...state, ts: 0 }));
 const save0 = () => {
+  { const sg = sigOf(); if (_sig !== null && sg !== _sig) state.ts = Date.now(); _sig = sg; }
   lsSet(KEY, state);
   if (!ready) return;
   const snap = JSON.parse(JSON.stringify(state));
@@ -1124,6 +1127,8 @@ document.getElementById("today").textContent = today.toLocaleDateString("en-GB",
 let VAULT = { projects: [] };
 const pj = lsGet("trick-brain-pj", { open: null, note: "index.md" });
 let editing = false, draft = "", pjMsg = "";
+const canEdit = () => IS_LOCAL || (IS_PAGES && !!ghToken);
+const nowSec = () => Math.floor(Date.now() / 1000);
 const savePj = () => lsSet("trick-brain-pj", pj);
 const NAME_OK = /^[A-Za-z0-9฀-๿][A-Za-z0-9฀-๿ _.()\-]{0,59}$/;
 const vpost = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Brain": "1" }, body: JSON.stringify(body) });
@@ -1156,7 +1161,7 @@ function mdRender(text, toggle, wl) {
     let m;
     if ((m = /^\s*[-*]\s+\[( |x|X)\]\s?(.*)$/.exec(L))) {
       if (!ul) { ul = el("ul"); root.append(ul); }
-      const li = el("li", "t" + (m[1] !== " " ? " dn" : "")), cb = el("input"); cb.type = "checkbox"; cb.checked = m[1] !== " "; cb.disabled = !IS_LOCAL || !m[2].trim();
+      const li = el("li", "t" + (m[1] !== " " ? " dn" : "")), cb = el("input"); cb.type = "checkbox"; cb.checked = m[1] !== " "; cb.disabled = !canEdit() || !m[2].trim();
       cb.setAttribute("aria-label", m[2] || "task"); const idx = i; cb.onchange = () => toggle(idx, cb.checked);
       const sp = el("span"); mdInline(sp, m[2], wl); li.append(cb, sp); ul.append(li);
     } else if ((m = /^\s*(?:[-*]|\d+[.)])\s+(.*)$/.exec(L))) {
@@ -1174,19 +1179,55 @@ function mdRender(text, toggle, wl) {
   if (code) { const pre = el("pre"); pre.append(el("code", "", code.join("\n"))); root.append(pre); }
   return root;
 }
+const INDEX_TPL = n => "---\nstatus: active\ndeadline:\n---\n# " + n + "\n\n## Goal\n\n## Notes for AI\n\n## Tasks\n- [ ] \n";
+function mergeVault(a, b) {   // โน้ตรายไฟล์: mtime ใหม่กว่าชนะ
+  const idx = v => { const o = {}; (v.projects || []).forEach(p => { o[p.slug] = {}; (p.notes || []).forEach(n => { o[p.slug][n.path] = n; }); }); return o; };
+  const A = idx(a), B = idx(b), out = [];
+  [...new Set([...Object.keys(A), ...Object.keys(B)])].sort().forEach(slug => {
+    const x = A[slug] || {}, y = B[slug] || {}, notes = [];
+    [...new Set([...Object.keys(x), ...Object.keys(y)])].sort().forEach(path => { const n1 = x[path], n2 = y[path]; notes.push(n1 && (!n2 || n1.mtime >= n2.mtime) ? n1 : n2); });
+    out.push({ slug, notes });
+  });
+  return { projects: out, updatedAt: nowSec() };
+}
+async function pullVault(force) {   // เว็บจริง: อ่าน vault.json จาก Gist แล้วรวมกับที่มี
+  if (!IS_PAGES) return;
+  const g = await fetchGist(); const f = g.files["vault.json"]; if (!f) return;
+  const merged = mergeVault(JSON.parse(await gistText(f)), VAULT);
+  if (JSON.stringify(merged.projects) !== JSON.stringify(VAULT.projects)) { VAULT = merged; if (force || !editing) render(); }
+}
+async function pushVault() {   // อ่านของล่าสุดบน Gist -> รวม -> เขียนกลับ
+  const g = await fetchGist(); const f = g.files["vault.json"];
+  const merged = mergeVault(f ? JSON.parse(await gistText(f)) : { projects: [] }, VAULT); VAULT = merged;
+  const r = await fetch("https://api.github.com/gists/" + GIST_ID, { method: "PATCH", headers: { Authorization: "Bearer " + ghToken, "Content-Type": "application/json", Accept: "application/vnd.github+json" },
+    body: JSON.stringify({ files: { "vault.json": { content: JSON.stringify(merged) } } }) });
+  if (!r.ok) throw new Error("gist " + r.status);
+}
 async function saveNote(proj, path, content) {
-  const r = await vpost("/api/vault/note", { project: proj.slug, name: noteName(path), content });
-  if (!r.ok) { pjMsg = "Could not save (" + r.status + ")"; return false; }
-  await loadVault(); return true;
+  if (IS_LOCAL) {
+    const r = await vpost("/api/vault/note", { project: proj.slug, name: noteName(path), content });
+    if (!r.ok) { pjMsg = "Could not save (" + r.status + ")"; return false; }
+    await loadVault(); return true;
+  }
+  if (!canEdit()) { pjMsg = "Set up sync to edit on this device."; return false; }
+  const n = proj.notes.find(x => x.path === path);
+  if (n) { n.content = content; n.mtime = nowSec(); } else proj.notes.push({ path, content, mtime: nowSec() });
+  try { await pushVault(); return true; } catch (e) { pjMsg = "Saved here, but sync failed. Try again."; return false; }
+}
+async function createProject(name) {   // "ok" | "exists" | "err"
+  if (VAULT.projects.some(p => p.slug.toLowerCase() === name.toLowerCase())) return "exists";
+  if (IS_LOCAL) { const r = await vpost("/api/vault/project", { name }); if (r.status === 409) return "exists"; if (!r.ok) return "err"; await loadVault(); return "ok"; }
+  VAULT.projects.push({ slug: name, notes: [{ path: "index.md", content: INDEX_TPL(name), mtime: nowSec() }] });
+  try { await pushVault(); return "ok"; } catch (e) { return "err"; }
 }
 function newProjectForm() {
   const f = el("form", "pnew"), inp = el("input"); inp.placeholder = "New project name, e.g. KMIDS Hackathon"; inp.setAttribute("aria-label", "New project name");
   const b = el("button", "pbtn", "Create"); const msg = el("p", "pmsg"); msg.setAttribute("role", "status");
   f.onsubmit = async e => { e.preventDefault(); const n = inp.value.trim(); if (!n) return;
     if (!NAME_OK.test(n) || n.includes("..")) { msg.textContent = "Use letters, numbers, spaces, - _ . ( ) only (max 60)."; return; }
-    const r = await vpost("/api/vault/project", { name: n }); if (r.status === 409) { msg.textContent = "That project already exists."; return; }
-    if (!r.ok) { msg.textContent = "Could not create (" + r.status + ")"; return; }
-    await loadVault(); pj.open = n; pj.note = "index.md"; savePj(); render(); };
+    const r = await createProject(n); if (r === "exists") { msg.textContent = "That project already exists."; return; }
+    if (r === "err") { msg.textContent = "Could not create it. Try again."; return; }
+    pj.open = n; pj.note = "index.md"; savePj(); render(); };
   f.append(inp, b); const w = el("div"); w.append(f, msg); return w;
 }
 function renderProjects() {
@@ -1203,8 +1244,8 @@ function renderProjects() {
       if (fm.deadline) m.append(el("span", "", "Due " + fm.deadline)); c.append(m);
       c.onclick = () => { pj.open = p.slug; pj.note = "index.md"; editing = false; savePj(); render(); window.scrollTo(0, 0); }; g.append(c);
     });
-    if (!VAULT.projects.length) g.append(el("div", "empty", IS_LOCAL ? "No projects yet. Create one below." : "No projects yet. They appear here after the next publish."));
-    s.append(g); if (IS_LOCAL) s.append(newProjectForm()); return s;
+    if (!VAULT.projects.length) g.append(el("div", "empty", canEdit() ? "No projects yet. Create one below." : "No projects yet."));
+    s.append(g); if (canEdit()) s.append(newProjectForm()); else if (IS_PAGES) s.append(el("p", "pmsg", "Set up sync (bottom of the sidebar) to create or edit projects here.")); return s;
   }
   const h = el("div", "phead"), back = el("button", "pbtn ghost back", "← Projects"); back.onclick = () => { pj.open = null; editing = false; savePj(); render(); };
   const idx = proj.notes.find(n => n.path === "index.md"), fm = parseFm(idx && idx.content), st = (fm.status || "").toLowerCase();
@@ -1215,7 +1256,7 @@ function renderProjects() {
   if (!sorted.find(n => n.path === pj.note)) pj.note = sorted.length ? sorted[0].path : "index.md";
   sorted.forEach(n => { const b = el("button", n.path === pj.note ? "on" : "", n.path === "index.md" ? "Overview" : noteName(n.path)); b.onclick = () => { pj.note = n.path; editing = false; savePj(); render(); }; list.append(b); });
   side.append(list);
-  if (IS_LOCAL) {
+  if (canEdit()) {
     const f = el("form", "pnote-new"), inp = el("input"); inp.placeholder = "New note"; inp.setAttribute("aria-label", "New note name"); f.append(inp, el("button", "pbtn ghost", "+"));
     f.onsubmit = async e => { e.preventDefault(); const n = inp.value.trim(); if (!n) return; if (!NAME_OK.test(n)) { pjMsg = "Bad note name"; render(); return; }
       if (await saveNote(proj, n + ".md", "# " + n + "\n\n")) { pj.note = n + ".md"; editing = true; draft = "# " + n + "\n\n"; savePj(); } render(); };
@@ -1226,13 +1267,13 @@ function renderProjects() {
     const bar = el("div", "pbar"), acts = el("div", "acts"); bar.append(el("span", "", "Vault/Projects/" + proj.slug + "/" + note.path));
     const wl = name => { const t = proj.notes.find(n => noteName(n.path).split("/").pop().toLowerCase() === name.trim().toLowerCase());
       if (t) { pj.note = t.path; editing = false; } else { const o = VAULT.projects.find(p => p.slug.toLowerCase() === name.trim().toLowerCase()); if (o) { pj.open = o.slug; pj.note = "index.md"; editing = false; } } savePj(); render(); };
-    if (IS_LOCAL) {
+    if (canEdit()) {
       if (editing) {
         const sv = el("button", "pbtn", "Save"), ca = el("button", "pbtn ghost", "Cancel");
         sv.onclick = async () => { if (await saveNote(proj, note.path, draft)) { editing = false; pjMsg = ""; } render(); };
         ca.onclick = () => { editing = false; pjMsg = ""; render(); }; acts.append(ca, sv);
       } else { const ed = el("button", "pbtn ghost", "Edit"); ed.onclick = () => { editing = true; draft = note.content; render(); }; acts.append(ed); }
-    } else acts.append(el("span", "", "Read-only here. Edit on your Mac."));
+    } else acts.append(el("span", "", IS_PAGES ? "Read-only. Set up sync to edit." : "Read-only here."));
     bar.append(acts); doc.append(bar);
     if (editing) { const ta = el("textarea"); ta.value = draft; ta.setAttribute("aria-label", "Edit note"); ta.oninput = () => { draft = ta.value; }; doc.append(ta); }
     else doc.append(mdRender(note.content, async (line, on) => { const ls = note.content.split("\n"); ls[line] = ls[line].replace(/\[( |x|X)\]/, on ? "[x]" : "[ ]");
@@ -1242,6 +1283,17 @@ function renderProjects() {
   wrap.append(side, doc); s.append(wrap); return s;
 }
 
+setInterval(() => { if (document.hidden || editing) return; if (IS_PAGES) { pullVault().catch(() => {}); pullState().catch(() => {}); } else if (IS_LOCAL && ready) refreshLocal(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && IS_PAGES) { pullVault().catch(() => {}); } else if (!document.hidden && IS_LOCAL && ready) refreshLocal(); });
+async function refreshLocal() {
+  try {
+    const before = JSON.stringify(VAULT.projects); await loadVault();
+    const srv = await fetch("/state.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    let ch = JSON.stringify(VAULT.projects) !== before;
+    if (srv && (srv.ts || 0) > (state.ts || 0)) { loadInto(srv); lsSet(KEY, state); ch = true; }
+    if (ch) render();
+  } catch (e) {}
+}
 renderFoot();
 render();
 if (IS_LOCAL) {
@@ -1281,7 +1333,8 @@ async function pullState(g) {
   try {
     g = g || await fetchGist(); const f = g.files["state.json"]; if (!f) return;
     const d = JSON.parse(await gistText(f));
-    if (JSON.stringify(stripState(d)) !== JSON.stringify(stripState(state))) { loadInto(d); lsSet(KEY, state); render(); }
+    const rt = d.ts || 0, lt = state.ts || 0;
+    if (rt > lt || (rt === lt && rt === 0 && JSON.stringify(stripState(d)) !== JSON.stringify(stripState(state)))) { loadInto(d); lsSet(KEY, state); render(); }
   } catch (e) {}
 }
 async function pushState() {
