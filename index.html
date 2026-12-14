@@ -234,6 +234,11 @@
   .pitem span{color:var(--mute);font-size:12.5px;white-space:nowrap}
   .pitem.on,.pitem:hover{background:var(--hover)}
   @media (max-width:900px){.searchbtn{display:none}}
+  .logrow{display:grid;grid-template-columns:120px 1fr;gap:14px;padding:11px 18px;font-size:13.5px}
+  .logrow+.logrow{border-top:1px solid var(--line)}
+  .logrow .at{color:var(--mute);white-space:nowrap}
+  .logrow .tx{color:var(--soft)}
+  @media (max-width:900px){.logrow{grid-template-columns:1fr;gap:2px}}
 </style>
 </head>
 <body>
@@ -251,6 +256,7 @@
     </div>
     <div class="focus" id="focus" data-v="overview"></div>
     <div class="cal" id="cal" data-v="overview"></div>
+    <div class="cal" id="log" data-v="overview"></div>
     <noscript><div class="alert">หน้านี้ต้องเปิดผ่านเบราว์เซอร์ที่รัน JavaScript ได้ (ลิงก์บนคลาวด์ หรือ http://127.0.0.1:8765/) ถ้าเปิดเป็นรูปจากไฟล์ตรงๆ จะเห็นหน้าว่าง</div></noscript>
     <div id="page"><div class="empty" id="boot">กำลังโหลด…</div></div>
   </main>
@@ -491,6 +497,15 @@ function eventCard(e) {
   foot.append(del); c.append(foot); return c;
 }
 
+function renderLog() {
+  const r = document.getElementById("log"); r.innerHTML = "";
+  const h = el("div", "sh"); h.append(el("h2", "", "ระบบทำอะไรไปบ้าง"), el("span", "", "ประวัติล่าสุด")); r.append(h);
+  const box = el("div", "list"); const l = (BD.log || []).slice(0, 8);
+  l.forEach(x => { const row = el("div", "logrow"); row.append(el("span", "at", x.at), el("span", "tx", x.text)); box.append(row); });
+  if (!l.length) box.append(el("div", "empty", "ยังไม่มีบันทึก"));
+  r.append(box);
+}
+
 function render() {
   const page = document.getElementById("page"); page.innerHTML = "";
   const counts = {};
@@ -539,7 +554,7 @@ function render() {
   oWrap.append(fl);
   page.append(section("events", "กิจกรรมและค่าย", other.length + " งาน", oWrap, "ที่เข้า portfolio อยู่บนสุด"));
 
-  renderFocus(live); renderCal(live);
+  renderFocus(live); renderCal(live); renderLog();
   const urgent = counts.overdue;
   const hw = counts.overdue + counts.soon + counts.check;
   const items = [["overview","ภาพรวม","home",counts.overdue,true],["homework","การบ้าน","list",hw],["events","กิจกรรมและ Hackathon","trophy",money.length + other.length],["todo","To-do ของฉัน","check",state.custom.filter(c => !state.done[c.id]).length]];
@@ -643,7 +658,7 @@ async function bootPages() {
   lockEl().hidden = true;
   sbKey = res.key; const d = res.data; gistId = d.gistId || null; ghToken = lsGet("sb-token", null);
   window.LINKS_DATA = d.links || {};
-  setData({ homework:d.homework, events:d.events, updatedAt:d.updatedAt, alert:d.alert }, d.calendar);
+  setData({ homework:d.homework, events:d.events, updatedAt:d.updatedAt, alert:d.alert, log:d.log }, d.calendar);
   loadInto(lsGet(KEY, {})); renderFoot(); render();
   if (gistId) { await pullState(); document.addEventListener("visibilitychange", () => { if (!document.hidden) pullState(); }); }
   ready = true; render();
