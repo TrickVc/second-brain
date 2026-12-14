@@ -648,6 +648,16 @@
   .app.collapsed .rail nav a.sub{padding-left:0} .app.collapsed .rail nav a.sub .pd{margin:0}
   @media (max-width:900px){ .rail nav a.sub{display:none} .pwrap{grid-template-columns:1fr} .pnotes{flex-direction:row;flex-wrap:wrap} .pdoc{padding:16px} }
   @media (prefers-reduced-motion:reduce){ .pcard,.pbtn{transition:none} .pcard:hover{transform:none} }
+  [data-view="tasks"] [data-v]:not([data-v~="tasks"]){display:none}
+  .tgroup{margin:18px 0 0}
+  .thead{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+  .thead h3{margin:0;font-size:15px;font-weight:600} .thead>span{color:var(--mute,#8a919b);font-size:12.5px}
+  .thead .pbtn{margin-left:auto;padding:6px 12px;font-size:12.5px}
+  .trow{display:flex;align-items:flex-start;gap:12px;padding:11px 16px;border-top:1px solid var(--line);cursor:pointer;transition:background .12s}
+  .trow:first-child{border-top:0} .trow:hover{background:rgba(255,255,255,.03)}
+  .trow input{margin-top:3px;flex:none} .trow .tt{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text)}
+  .tdue{flex:none;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.12);color:var(--soft)}
+  .tdue.soon{color:#e9c46a;border-color:rgba(233,196,106,.4)} .tdue.late{color:#ff8a80;border-color:rgba(255,138,128,.45)}
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
@@ -931,7 +941,7 @@ function renderCal(live) {
 }
 
 const ui = lsGet("trick-brain-ui", { view:"overview", collapsed:false });
-if (!["overview","homework","events","projects"].includes(ui.view)) ui.view = "overview";
+if (!["overview","homework","events","tasks"].includes(ui.view)) ui.view = "overview";
 function applyUi() {
   document.documentElement.dataset.view = ui.view;
   document.getElementById("app").classList.toggle("collapsed", !!ui.collapsed);
@@ -1064,11 +1074,11 @@ function render() {
   oWrap.append(fl);
   page.append(section("events", "Events & camps", other.length + " open", oWrap, "Portfolio fits first"));
 
-  page.append(renderProjects());
+  page.append(renderTasks());
   renderFocus(live); renderWeek(live); renderCal(live); renderLog(); window._pop = null;
   const urgent = counts.overdue;
   const hw = counts.overdue + counts.soon + counts.check;
-  const items = [["overview","Overview","home",counts.overdue,true],["homework","Homework","list",hw],["events","Events","trophy",money.length + other.length],["projects","Projects","folder",VAULT.projects.length]];
+  const items = [["overview","Overview","home",counts.overdue,true],["homework","Homework","list",hw],["events","Events","trophy",money.length + other.length],["tasks","Tasks","check",collectTasks().length]];
   const nav = document.getElementById("nav"); nav.innerHTML = "";
   items.forEach(([id, label, icon, n, hot]) => {
     const a = el("a", (ui.view === id ? "on " : "") + (hot && n ? "hot" : "")); a.href = "#" + id; a.title = label; if (ui.view === id) a.setAttribute("aria-current", "page");
@@ -1077,8 +1087,6 @@ function render() {
     a.onclick = e => { e.preventDefault(); ui.view = id; applyUi(); render(); window.scrollTo(0, 0); };
     nav.append(a);
   });
-  VAULT.projects.forEach(p => { const a = el("a", "sub"); a.href = "#projects"; a.title = p.slug; a.append(el("i", "pd"), el("span", "lb", p.slug));
-    a.onclick = e => { e.preventDefault(); ui.view = "projects"; pj.open = p.slug; pj.note = "index.md"; editing = false; savePj(); applyUi(); render(); window.scrollTo(0, 0); }; nav.append(a); });
 
   const all = DATA.flatMap(g => g.items), soon = all.filter(i => live(i) && daysLeft(i.d) !== null && daysLeft(i.d) >= 0 && daysLeft(i.d) <= 7).length;
   const doneN = Object.values(state.done).filter(Boolean).length;
@@ -1295,6 +1303,63 @@ function renderProjects() {
   wrap.append(side, doc); s.append(wrap); return s;
 }
 
+// ---------- Tasks: every open "- [ ]" in the Vault, by project, plus quick capture
+const TASK_RX = /^(\s*[-*]\s+\[)( |x|X)(\]\s+)(.*)$/;
+function parseDue(t) {
+  const m = /\((?:due\s+)?(?:(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(20\d\d)|(20\d\d)-(\d\d)-(\d\d))\)/.exec(t); if (!m) return { text: t, d: null };
+  const d = m[4] ? m[4] + "-" + m[5] + "-" + m[6] : (MON[m[2].toLowerCase()] ? m[3] + "-" + String(MON[m[2].toLowerCase()]).padStart(2, "0") + "-" + String(m[1]).padStart(2, "0") : null);
+  return { text: t.replace(m[0], "").replace(/\s{2,}/g, " ").trim(), d };
+}
+function collectTasks() {
+  const out = [];
+  VAULT.projects.forEach(p => p.notes.forEach(n => (n.content || "").split("\n").forEach((l, i) => {
+    const m = TASK_RX.exec(l); if (!m || m[2] !== " " || !m[4].trim()) return;
+    const x = parseDue(m[4]); out.push({ proj: p.slug, path: n.path, line: i, text: x.text, d: x.d, hasDue: !!x.d });
+  })));
+  return out;
+}
+async function setTaskDone(t) {
+  const proj = VAULT.projects.find(p => p.slug === t.proj), note = proj && proj.notes.find(n => n.path === t.path); if (!note) return;
+  const ls = note.content.split("\n"); if (!TASK_RX.test(ls[t.line] || "")) { await loadVault(); render(); return; }
+  ls[t.line] = ls[t.line].replace(/\[ \]/, "[x]"); await saveNote(proj, t.path, ls.join("\n")); render();
+}
+function copyText(txt, msgEl) {
+  const ok = () => { msgEl.textContent = "Copied. Paste it into a new Claude Code chat."; setTimeout(() => { msgEl.textContent = ""; }, 4000); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => { msgEl.textContent = txt; });
+  else { const ta = el("textarea"); ta.value = txt; document.body.append(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { msgEl.textContent = txt; } ta.remove(); }
+}
+function renderTasks() {
+  const s = el("section"); s.id = "tasks"; s.dataset.v = "tasks";
+  const tasks = collectTasks(), h = el("div", "sh"); h.append(el("h2", "", "Tasks"), el("span", "", tasks.length + (tasks.length === 1 ? " open" : " open")), el("span", "", "From your notes. Tick to finish."));
+  s.append(h);
+  const f = el("form", "pnew"), inp = el("input"); inp.placeholder = "Capture anything (goes to Inbox)"; inp.setAttribute("aria-label", "Quick capture"); const msg = el("p", "pmsg"); msg.setAttribute("role", "status");
+  f.append(inp, el("button", "pbtn", "Capture"));
+  f.onsubmit = async e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+    if (!canEdit()) { msg.textContent = IS_PAGES ? "Set up sync (bottom of the sidebar) to capture from this device." : "Cannot save here."; return; }
+    let box = VAULT.projects.find(p => p.slug === "Inbox");
+    if (!box) { const r = await createProject("Inbox"); if (r === "err") { msg.textContent = "Could not create the Inbox. Try again."; return; } box = VAULT.projects.find(p => p.slug === "Inbox"); }
+    const note = box && box.notes.find(n => n.path === "index.md"); const base = note ? note.content.replace(/\s*$/, "\n") : "# Inbox\n\n## Tasks\n";
+    if (box && await saveNote(box, "index.md", base + "- [ ] " + v + "\n")) { inp.value = ""; render(); } else msg.textContent = pjMsg || "Could not save."; };
+  const w = el("div"); w.append(f, msg); s.append(w);
+  if (!tasks.length) { s.append(el("div", "empty", "No open tasks in your notes.")); return s; }
+  const days = d => Math.round((new Date(d + "T00:00:00") - _today) / 864e5);
+  const by = {}; tasks.forEach(t => { (by[t.proj] = by[t.proj] || []).push(t); });
+  const order = Object.keys(by).sort((a, b) => { const da = Math.min(...by[a].map(t => t.d ? days(t.d) : 9999)), db = Math.min(...by[b].map(t => t.d ? days(t.d) : 9999)); return da - db || a.localeCompare(b); });
+  order.forEach(slug => {
+    const g = el("div", "tgroup"), head = el("div", "thead"); head.append(el("h3", "", slug), el("span", "", by[slug].length + " open"));
+    const cp = el("button", "pbtn ghost", "Copy chat prompt"), cm = el("span", "pmsg"); cm.setAttribute("role", "status");
+    cp.onclick = () => copyText('Use the second-brain skill. Continue "' + slug + '": read Vault/Projects/' + slug + '/index.md first, tell me the status and the next 1 to 3 things, then ask what to do.', cm);
+    head.append(cp); g.append(head, cm);
+    const list = el("div", "list");
+    by[slug].sort((a, b) => (a.d || "9").localeCompare(b.d || "9")).forEach(t => {
+      const row = el("label", "trow"), cb = el("input"); cb.type = "checkbox"; cb.disabled = !canEdit(); cb.onchange = () => setTaskDone(t);
+      row.append(cb, el("span", "tt", t.text)); if (t.d) { const n = days(t.d), b = el("span", "tdue" + (n < 0 ? " late" : n <= 3 ? " soon" : ""), n < 0 ? "overdue" : n === 0 ? "today" : n === 1 ? "tomorrow" : "in " + n + " d"); b.title = t.d; row.append(b); }
+      list.append(row);
+    });
+    g.append(list); s.append(g);
+  });
+  return s;
+}
 setInterval(() => { if (document.hidden || editing) return; if (IS_PAGES) { pullVault().catch(() => {}); pullState().catch(() => {}); } else if (IS_LOCAL && ready) refreshLocal(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && IS_PAGES) { pullVault().catch(() => {}); } else if (!document.hidden && IS_LOCAL && ready) refreshLocal(); });
 async function refreshLocal() {
@@ -1385,7 +1450,7 @@ function openSync() {
     const tag = (e.target.tagName || "").toLowerCase();
     if (e.metaKey || e.ctrlKey || e.altKey || tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
     const k = e.key;
-    if ("1234".includes(k) && k) go(["overview", "homework", "events", "projects"][+k - 1]);
+    if ("1234".includes(k) && k) go(["overview", "homework", "events", "tasks"][+k - 1]);
     else if (k === "j" || k === "k") { const rows = [...document.querySelectorAll('#page .item .row input[type=checkbox]')].filter(i => i.offsetParent);
       if (rows.length) { const cur = rows.indexOf(document.activeElement); const nx = rows[Math.max(0, Math.min(rows.length - 1, cur + (k === "j" ? 1 : -1)))] || rows[0]; nx.focus(); nx.scrollIntoView({ block: "center", behavior: "smooth" }); } }
     else if (k === "?") dlg.hidden = !dlg.hidden;
