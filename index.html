@@ -529,6 +529,15 @@
   .row input[type=checkbox]:checked::after,.going input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
   .item.done .t{color:var(--mute);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25)}
   .item.kf>.row{background:rgba(109,141,255,.07)}
+
+  /* ===== loop 7: calendar ===== */
+  .cell .n{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--soft);margin-bottom:6px}
+  .cell .n em{font-style:normal;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  .cell.today .n span{background:var(--accent);color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;padding:0 6px}
+  .cell .n,.cell.today .n{display:flex !important;width:auto !important;height:auto !important;border-radius:0 !important;background:none !important;color:var(--soft);white-space:nowrap}
+  .cell.today .n{color:var(--text)}
+  .cell.past{opacity:.55}
+  .pill{font-size:11.5px;line-height:1.35;border-radius:6px;padding:3px 7px;margin-top:3px;border:0;border-left:0 !important;background:color-mix(in srgb,var(--c) 18%,transparent);color:color-mix(in srgb,var(--c) 70%,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
@@ -772,7 +781,7 @@ function renderCal(live) {
   const days = {};
   const push = (d, title, color) => { if (!d) return; (days[d] = days[d] || []).push({ title, color }); };
   DATA.flatMap(g => g.items).filter(live).forEach(i => push(i.d, i.title, subj(i.cls).color));
-  state.events.filter(isOpen).forEach(e => push(e.d, "Deadline: " + e.title, evStyle(e).color));
+  state.events.filter(isOpen).forEach(e => push(e.d, e.title, evStyle(e).color));
   CAL.forEach(x => push(x.d, x.title, "#cbd2db"));
   const mon = new Date(today); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   const root = document.getElementById("cal"); root.innerHTML = "";
@@ -784,8 +793,8 @@ function renderCal(live) {
     const d = new Date(mon); d.setDate(mon.getDate() + i);
     const key = iso(d), items = days[key] || [];
     const c = el("div", "cell" + (d < today ? " past" : "") + (d.getTime() === today.getTime() ? " today" : ""));
-    c.append(el("div", "n", d.getDate() === 1 || i === 0 ? d.getDate() + "/" + (d.getMonth() + 1) : String(d.getDate())));
-    c.title = items.map(x => x.title).join("\n");
+    { const nn = el("div", "n"); nn.append(el("span", "", String(d.getDate()))); if (d.getDate() === 1 || i === 0) nn.append(el("em", "", d.toLocaleDateString("en-GB", { month:"short" }))); c.append(nn); }
+    c.title = items.map(x => x.title).join("\n"); c.setAttribute("aria-label", d.toDateString() + (items.length ? ": " + items.length + " items" : ""));
     items.slice(0, 3).forEach(x => { const p = el("div", "pill", x.title); p.style.setProperty("--c", x.color); c.append(p); });
     if (items.length > 3) c.append(el("div", "more", "+" + (items.length - 3)));
     g.append(c);
