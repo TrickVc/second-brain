@@ -486,7 +486,7 @@
   }
 
   /* ===== loop 3 ===== */
-  .skip{position:fixed;left:12px;top:-60px;z-index:100;background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none;transition:top .15s}
+  .skip{position:fixed;left:12px;top:-80px;transform:translateY(0);z-index:100;background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none;transition:top .15s}
   .skip:focus{top:12px}
   .aday.none .free{color:#6b707c}
   .empty{color:#7d818c}
@@ -519,12 +519,23 @@
   .evc details summary{color:var(--mute);font-size:12.5px;cursor:pointer;margin-top:10px}
   .evc .dt{color:var(--mute);font-size:12.5px;margin-top:6px}
   .evc .btn.go{font-size:12.5px;padding:5px 10px}
+
+  /* ===== loop 6: checkbox ===== */
+  .row input[type=checkbox],.going input[type=checkbox]{appearance:none;-webkit-appearance:none;width:19px;height:19px;flex:none;margin:0;border:1.5px solid rgba(255,255,255,.28);border-radius:6px;background:transparent;cursor:pointer;display:grid;place-content:center;transition:background .18s cubic-bezier(.2,.8,.2,1),border-color .18s,transform .18s cubic-bezier(.2,.8,.2,1)}
+  .row input[type=checkbox]:hover,.going input[type=checkbox]:hover{border-color:var(--accent)}
+  .row input[type=checkbox]:active,.going input[type=checkbox]:active{transform:scale(.88)}
+  .row input[type=checkbox]::after,.going input[type=checkbox]::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+  .row input[type=checkbox]:checked,.going input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+  .row input[type=checkbox]:checked::after,.going input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
+  .item.done .t{color:var(--mute);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25)}
+  .item.kf>.row{background:rgba(109,141,255,.07)}
 </style>
 <meta name="theme-color" content="#0b0c0e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236d8dff%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27white%27/%3E%3C/svg%3E"></head>
 <body>
+<a class="skip" href="#page">Skip to content</a>
 <div class="app" id="app">
   <aside class="rail">
-    <a class="skip" href="#page">Skip to content</a><div class="top"><div class="brand"><span class="mark"></span><span class="n brandname">Second Brain</span></div><button class="toggle" id="toggle" aria-label="Toggle sidebar" title="Toggle sidebar"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14"/></svg></button></div>
+    <div class="top"><div class="brand"><span class="mark"></span><span class="n brandname">Second Brain</span></div><button class="toggle" id="toggle" aria-label="Toggle sidebar" title="Toggle sidebar"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9 5v14"/></svg></button></div>
     <button class="searchbtn" id="searchbtn" aria-label="Search"><span>Search</span><kbd>⌘K</kbd></button>
     <nav id="nav" aria-label="Sections"></nav>
     <div class="foot" id="foot"></div>
@@ -1041,6 +1052,7 @@ function openSync() {
 <div id="keysdlg" class="overlay" hidden><div class="card2"><h2>Keyboard shortcuts</h2>
   <div class="keys"><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span><span>Overview · Homework · Events · My to-do</span>
   <span><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></span><span>Search</span>
+  <span><kbd>J</kbd> <kbd>K</kbd></span><span>Move down / up the task list, <kbd>Space</kbd> to tick</span>
   <span><kbd>N</kbd></span><span>New task (opens My to-do)</span>
   <span><kbd>[</kbd></span><span>Collapse sidebar</span>
   <span><kbd>?</kbd></span><span>This sheet</span><span><kbd>Esc</kbd></span><span>Close</span></div></div></div>
@@ -1057,6 +1069,8 @@ function openSync() {
     if (e.metaKey || e.ctrlKey || e.altKey || tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
     const k = e.key;
     if ("1234".includes(k) && k) go(["overview", "homework", "events", "todo"][+k - 1]);
+    else if (k === "j" || k === "k") { const rows = [...document.querySelectorAll('#page .item .row input[type=checkbox]')].filter(i => i.offsetParent);
+      if (rows.length) { const cur = rows.indexOf(document.activeElement); const nx = rows[Math.max(0, Math.min(rows.length - 1, cur + (k === "j" ? 1 : -1)))] || rows[0]; nx.focus(); nx.scrollIntoView({ block: "center", behavior: "smooth" }); } }
     else if (k === "?") dlg.hidden = !dlg.hidden;
     else if (k === "[") { ui.collapsed = !ui.collapsed; applyUi(); }
     else if (k === "/") { e.preventDefault(); document.getElementById("searchbtn").click(); }
