@@ -893,12 +893,24 @@ function renderFocus(live) {
   f.append(c1, c2, c3);
 }
 
+// กำหนดส่งจากโน้ตใน Vault: บรรทัด "- [ ] งาน (due 30 Dec 2026)" ขึ้นบนปฏิทินของเว็บนี้เท่านั้น ไม่เขียนลง Google Calendar
+const MON = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
+function vaultDeadlines() {
+  const out = [];
+  (typeof VAULT !== "undefined" ? VAULT.projects : []).forEach(p => p.notes.forEach(n => (n.content || "").split("\n").forEach(l => {
+    const m = /^\s*[-*]\s+\[ \]\s+(.*?)\s*\((?:due\s+)?(?:(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(20\d\d)|(20\d\d)-(\d\d)-(\d\d))\)/.exec(l); if (!m) return;
+    const d = m[5] ? m[5] + "-" + m[6] + "-" + m[7] : (MON[m[3].toLowerCase()] ? m[4] + "-" + String(MON[m[3].toLowerCase()]).padStart(2, "0") + "-" + String(m[2]).padStart(2, "0") : null); if (!d) return;
+    const t = m[1].replace(/:.*$/, "").trim(); out.push({ d, title: p.slug + ": " + (t.length > 46 ? t.slice(0, 45) + "…" : t) });
+  })));
+  return out;
+}
+const CALX = () => CAL.concat(vaultDeadlines());
 function renderCal(live) {
   const days = {};
   const push = (d, title, color) => { if (!d) return; (days[d] = days[d] || []).push({ title, color }); };
   DATA.flatMap(g => g.items).filter(live).forEach(i => push(i.d, i.title, subj(i.cls).color));
   state.events.filter(isOpen).forEach(e => push(e.d, e.title, evStyle(e).color));
-  CAL.forEach(x => push(x.d, x.title, "#cbd2db"));
+  CALX().forEach(x => push(x.d, x.title, "#cbd2db"));
   const mon = new Date(today); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   const root = document.getElementById("cal"); root.innerHTML = "";
   const h = el("div", "sh"); h.append(el("h2", "", "Calendar"), el("span", "", "5 weeks · tasks, deadlines, Google Calendar (grey)")); root.append(h);
@@ -957,7 +969,7 @@ function renderWeek(live) {
   const push = (d, title, sub, color) => { const n = daysLeft(d); if (n === null || n < 0 || n > 6) return; (rows[n] = rows[n] || []).push({ title, sub, color }); };
   DATA.flatMap(g => g.items).filter(live).forEach(i => push(i.d, i.title, i.cls, subj(i.cls).color));
   state.events.filter(isOpen).forEach(e => push(e.d, e.title, "Deadline", evStyle(e).color));
-  CAL.forEach(x => { const n = daysLeft(x.d), same = (rows[n] || []).some(r => r.sub !== "Calendar" && (r.title.includes(x.title) || x.title.includes(r.title))); if (!same) push(x.d, x.title, "Calendar", "#8a909a"); });
+  CALX().forEach(x => { const n = daysLeft(x.d), same = (rows[n] || []).some(r => r.sub !== "Calendar" && (r.title.includes(x.title) || x.title.includes(r.title))); if (!same) push(x.d, x.title, "Calendar", "#8a909a"); });
   const h = el("div", "sh"); h.append(el("h2", "", "This week"), el("span", "", "Next 7 days")); root.append(h);
   const box = el("div", "agenda");
   const dn = d => d.toLocaleDateString("en-GB", { weekday:"short" });
