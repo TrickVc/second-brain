@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Noto+Serif+Thai:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#0b0c0e; --panel:#111316; --hover:#16191d; --line:#22262b; --line2:#2d3238;
@@ -357,71 +357,14 @@
   .evc .x:hover{color:var(--red);border-color:rgba(255,138,128,.5);text-decoration:none}
   @media (max-width:900px){.sh{flex-wrap:wrap;gap:2px 10px}.sh span:nth-child(3){display:none}}
 
-  /* ================= v5 : Craft (serif + pastel cards) + Bear (highlighter, callout) + Linear (hairlines) ================= */
-  :root{--serif:"Fraunces","Noto Serif Thai",Georgia,serif;--bg:#0f0e0d;--text:#f6f1e9;--soft:#cfc8bd;--mute:#968f84}
-  body{background:radial-gradient(1000px 600px at 92% -12%,rgba(255,138,112,.16),transparent 62%),radial-gradient(900px 600px at -12% 2%,rgba(245,207,107,.10),transparent 60%),radial-gradient(900px 520px at 50% 118%,rgba(94,234,212,.07),transparent 60%),#0f0e0d;background-attachment:fixed}
-  .rail{background:#151413;border-right:1px solid rgba(255,255,255,.06)}
-  .rail a.on{background:linear-gradient(90deg,rgba(255,138,112,.16),rgba(255,138,112,.02));box-shadow:inset 2px 0 0 #ff8a70}
-  .rail a.on svg{color:#ff8a70}
-  .mark{background:linear-gradient(135deg,#ff8a70,#f5cf6b);box-shadow:0 0 22px rgba(255,138,112,.45)}
-
-  /* serif headings like Craft / Arc / Resend */
-  .top.head h1{font-family:var(--serif);font-weight:500;font-size:clamp(36px,5vw,62px);letter-spacing:-.025em;line-height:1.1;background:linear-gradient(180deg,#fffaf0 25%,#cdbfa8);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .top.head .date{background:rgba(245,207,107,.1);border-color:rgba(245,207,107,.32);color:#f5cf6b}
-  .sh h2,.collapsible>summary h2{font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:-.01em}
-  .big b{font-family:var(--serif);font-weight:500;font-size:96px;letter-spacing:-.04em;background:linear-gradient(180deg,#fffaf0 15%,#d8b98a);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .big span{font-family:var(--serif);font-style:italic;font-size:20px;color:var(--soft)}
-  .pz{font-family:var(--serif);font-weight:500;font-size:38px}
-  .kpi b{font-family:var(--serif);font-weight:500;font-size:40px}
-  .evc .tt,.fc .sub{font-family:var(--font);font-weight:550}
-
-  /* pastel bordered cards (Craft) */
-  #overdue .item,#soon .item,#check .item,#finished .item{border:1.8px solid color-mix(in srgb,var(--c,#8a909a) 55%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--c,#8a909a) 13%,transparent),rgba(255,255,255,.02) 70%)}
-  #overdue .item::before,#soon .item::before,#check .item::before,#finished .item::before{display:none}
-  #overdue .item:hover,#soon .item:hover,#check .item:hover,#finished .item:hover{border-color:var(--c,#8a909a)}
-  .evc{border:1.8px solid color-mix(in srgb,var(--c) 50%,transparent)}
-  .evc::before{display:none}
-  .fc{border-color:rgba(255,255,255,.1)}
-
-  /* highlighter marker (Bear) */
-  .badge.amber{background:#f5d76e;border-color:#f5d76e;color:#2b2300;font-weight:700}
-  .badge.red{background:#ff8f86;border-color:#ff8f86;color:#3a0b07;font-weight:700}
-  .mini b{color:#2b2300;background:#f5d76e;padding:1px 8px;border-radius:6px;font-weight:700}
-
-  /* callout (Bear) */
-  .alert{border:0;border-left:4px solid #f5cf6b;border-radius:6px 16px 16px 6px;background:rgba(245,207,107,.09);color:#f3dca3}
-
-  /* hairlines + quiet labels (Linear) */
-  .sh{border-bottom:1px solid rgba(255,255,255,.06);padding-bottom:10px}
-  .sh span{font-size:12px;letter-spacing:.04em;color:var(--mute)}
-  .logrow{font-size:13px}
-  .cal .grid{background:rgba(255,255,255,.06)}
-  .cell.today{background:rgba(245,207,107,.07);box-shadow:inset 0 0 0 1.5px rgba(245,207,107,.7)}
-  .cell.today .n{background:#f5cf6b;color:#2b2300}
-  .row input[type=checkbox]:checked{background:#f5cf6b;border-color:transparent}
-  .row input[type=checkbox]:checked::after{border-color:#2b2300}
-
-  /* ================= v6 : minimal numbers + Craft-style paper-sky background ================= */
-  body{background:#0e0d0c}
-  body::before{display:none}
-  body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(12,11,10,.28),rgba(12,11,10,.55)),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1600 900%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%0A%3ClinearGradient id=%22s%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%2316233f%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%234a5f93%22/%3E%3Cstop offset=%221%22 stop-color=%22%23e7a285%22/%3E%3C/linearGradient%3E%0A%3CradialGradient id=%22c%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff%22 stop-opacity=%22.95%22/%3E%3Cstop offset=%221%22 stop-color=%22%23fff%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%0A%3Crect width=%221600%22 height=%22900%22 fill=%22url(%23s)%22/%3E%3Cellipse cx=%22240%22 cy=%22170%22 rx=%22255.0%22 ry=%22105.4%22 fill=%22url(%23c)%22 opacity=%220.55%22/%3E%3Cellipse cx=%22430%22 cy=%22130%22 rx=%22180.0%22 ry=%2274.4%22 fill=%22url(%23c)%22 opacity=%220.5%22/%3E%3Cellipse cx=%221120%22 cy=%22120%22 rx=%22300.0%22 ry=%22124.0%22 fill=%22url(%23c)%22 opacity=%220.5%22/%3E%3Cellipse cx=%221340%22 cy=%22210%22 rx=%22210.0%22 ry=%2286.8%22 fill=%22url(%23c)%22 opacity=%220.45%22/%3E%3Cellipse cx=%22760%22 cy=%2260%22 rx=%22195.0%22 ry=%2280.6%22 fill=%22url(%23c)%22 opacity=%220.35%22/%3E%3Cellipse cx=%2280%22 cy=%22330%22 rx=%22165.0%22 ry=%2268.2%22 fill=%22url(%23c)%22 opacity=%220.4%22/%3E%0A%3Cpath d=%22M0,550 L17,556 L28,535 L42,544 L60,557 L76,553 L92,540 L107,540 L126,537 L144,537 L161,546 L175,562 L185,537 L204,551 L215,567 L235,539 L249,539 L262,555 L274,557 L284,540 L302,548 L317,554 L331,547 L342,558 L361,566 L378,546 L392,557 L408,539 L421,547 L436,561 L451,536 L469,549 L484,542 L499,547 L516,538 L532,541 L549,536 L561,546 L578,537 L592,542 L605,550 L625,550 L640,900 L0,900 Z%22 fill=%22%23f6f0e6%22/%3E%3Cpath d=%22M0,559 L17,565 L28,544 L42,553 L60,566 L76,562 L92,549 L107,549 L126,546 L144,546 L161,555 L175,571 L185,546 L204,560 L215,576 L235,548 L249,548 L262,564 L274,566 L284,549 L302,557 L317,563 L331,556 L342,567 L361,575 L378,555 L392,566 L408,548 L421,556 L436,570 L451,545 L469,558 L484,551 L499,556 L516,547 L532,550 L549,545 L561,555 L578,546 L592,551 L605,559 L625,559 L640,900 L0,900 Z%22 fill=%22%238795e8%22/%3E%0A%3Cpath d=%22M300,683 L315,697 L329,686 L343,688 L360,683 L371,687 L388,698 L405,702 L418,681 L433,691 L445,696 L458,686 L472,703 L482,689 L495,685 L509,685 L528,692 L545,684 L560,695 L578,686 L593,701 L611,685 L626,698 L640,696 L657,703 L673,696 L686,698 L699,692 L713,687 L724,685 L740,686 L750,699 L763,702 L779,689 L798,702 L811,683 L827,700 L843,699 L858,695 L870,690 L884,689 L898,699 L900,900 L300,900 Z%22 fill=%22%23f6f0e6%22/%3E%3Cpath d=%22M300,691 L315,705 L329,694 L343,696 L360,691 L371,695 L388,706 L405,710 L418,689 L433,699 L445,704 L458,694 L472,711 L482,697 L495,693 L509,693 L528,700 L545,692 L560,703 L578,694 L593,709 L611,693 L626,706 L640,704 L657,711 L673,704 L686,706 L699,700 L713,695 L724,693 L740,694 L750,707 L763,710 L779,697 L798,710 L811,691 L827,708 L843,707 L858,703 L870,698 L884,697 L898,707 L900,900 L300,900 Z%22 fill=%22%23ef8fb3%22 opacity=%22.92%22/%3E%0A%3Cpath d=%22M980,582 L999,587 L1011,598 L1030,577 L1043,599 L1056,584 L1066,578 L1083,605 L1103,591 L1113,586 L1131,600 L1147,583 L1162,590 L1179,584 L1198,602 L1210,585 L1228,585 L1248,591 L1265,597 L1277,585 L1290,596 L1307,581 L1325,589 L1338,589 L1358,593 L1374,603 L1393,598 L1408,593 L1427,599 L1442,587 L1456,598 L1472,577 L1489,602 L1507,602 L1526,592 L1544,588 L1555,587 L1568,603 L1585,592 L1600,900 L980,900 Z%22 fill=%22%23f6f0e6%22/%3E%3Cpath d=%22M980,591 L999,596 L1011,607 L1030,586 L1043,608 L1056,593 L1066,587 L1083,614 L1103,600 L1113,595 L1131,609 L1147,592 L1162,599 L1179,593 L1198,611 L1210,594 L1228,594 L1248,600 L1265,606 L1277,594 L1290,605 L1307,590 L1325,598 L1338,598 L1358,602 L1374,612 L1393,607 L1408,602 L1427,608 L1442,596 L1456,607 L1472,586 L1489,611 L1507,611 L1526,601 L1544,597 L1555,596 L1568,612 L1585,601 L1600,900 L980,900 Z%22 fill=%22%23f5d76e%22/%3E%3Cpath d=%22M1000 640 H1600%22 stroke=%22%23b78a1f%22 stroke-opacity=%22.35%22 stroke-width=%222%22/%3E%3Cpath d=%22M1000 674 H1600%22 stroke=%22%23b78a1f%22 stroke-opacity=%22.35%22 stroke-width=%222%22/%3E%3Cpath d=%22M1000 708 H1600%22 stroke=%22%23b78a1f%22 stroke-opacity=%22.35%22 stroke-width=%222%22/%3E%3Cpath d=%22M1000 742 H1600%22 stroke=%22%23b78a1f%22 stroke-opacity=%22.35%22 stroke-width=%222%22/%3E%3Cpath d=%22M1000 776 H1600%22 stroke=%22%23b78a1f%22 stroke-opacity=%22.35%22 stroke-width=%222%22/%3E%3Cpath d=%22M1000 810 H1600%22 stroke=%22%23b78a1f%22 stroke-opacity=%22.35%22 stroke-width=%222%22/%3E%3Cpath d=%22M1000 844 H1600%22 stroke=%22%23b78a1f%22 stroke-opacity=%22.35%22 stroke-width=%222%22/%3E%3Cpath d=%22M1000 878 H1600%22 stroke=%22%23b78a1f%22 stroke-opacity=%22.35%22 stroke-width=%222%22/%3E%3C/svg%3E") center/cover no-repeat}
-  .fc,.list,.evc,#overdue .item,#soon .item,#check .item,#finished .item,.cal .grid{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  .rail{background:rgba(14,13,12,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-
-  /* minimal numerals: plain, light, no gradients */
-  .big b,.kpi b,.pz,.ringtxt b,.big span{font-family:var(--font);font-style:normal;background:none;-webkit-background-clip:initial;background-clip:initial;-webkit-text-fill-color:currentColor;letter-spacing:-.01em}
-  .big b{font-size:54px;font-weight:300;color:var(--text);line-height:1}
-  .big span{font-size:15px;font-weight:400;color:var(--mute);margin-left:2px}
-  .kpi b{font-size:24px;font-weight:500}
-  .kpi.red b{color:var(--red)}.kpi.amber b{color:var(--amber)}.kpi.green b{color:var(--accent)}
-  .pz{font-size:21px;font-weight:600;color:var(--c)}
-  .ringtxt b{font-size:20px;font-weight:500}
-  .fc{padding:22px 24px}
-  .fc .sub{font-size:14.5px}
-  .mini b{font-size:12px}
-  .badge,.logrow .at,.cell .n,.rail a b{font-family:var(--font);font-weight:500}
-  .top.head h1{font-weight:500;font-size:clamp(32px,4.4vw,52px)}
-  @media (max-width:900px){.big b{font-size:46px}.kpi b{font-size:22px}}
+  /* v7: minimal numerals only */
+  .big b,.kpi b,.pz,.ringtxt b{font-family:var(--font);font-style:normal;background:none;-webkit-background-clip:initial;background-clip:initial;-webkit-text-fill-color:currentColor;letter-spacing:0;text-shadow:none}
+  .big b{font-size:44px;font-weight:300;color:var(--text);line-height:1}
+  .big span{font-family:var(--font);font-size:14px;font-weight:400;color:var(--mute)}
+  .kpi b{font-size:22px;font-weight:500}
+  .pz{font-size:20px;font-weight:500}
+  .ringtxt b{font-size:18px;font-weight:500}
+  @media (max-width:900px){.big b{font-size:40px}}
 </style>
 </head>
 <body>
@@ -549,7 +492,7 @@ function badge(d) {
 }
 
 function item({ id, title, meta, d, prize, note, warn, ai, done, skip, onDone, actions, links = [], color = "#8a909a", icon = "check" }) {
-  const it = el("div", "item" + (done ? " done" : "") + (skip ? " skip" : "") + (state.open[id] ? " open" : "")); it.dataset.id = id; it.style.setProperty("--c", color); if (window._pop === id) it.classList.add("pop");
+  const it = el("div", "item" + (done ? " done" : "") + (skip ? " skip" : "") + (state.open[id] ? " open" : "")); it.dataset.id = id; if (window._pop === id) it.classList.add("pop");
   const row = el("div", "row");
   const cb = el("input"); cb.type = "checkbox"; cb.checked = !!done; cb.setAttribute("aria-label", "เสร็จแล้ว: " + title);
   cb.onclick = e => e.stopPropagation(); cb.onchange = e => onDone(e.target.checked);
