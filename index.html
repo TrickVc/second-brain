@@ -577,6 +577,7 @@ function loadInto(raw) {
   Object.keys(state).forEach(k => delete state[k]);
   Object.assign(state, raw || {});
   Object.assign(state, { subs:state.subs||{}, snooze:state.snooze||{}, notes:state.notes||{}, doneAt:state.doneAt||{}, done:state.done||{}, skip:state.skip||{}, custom:state.custom||[], events:state.events||[], removed:state.removed||[], open:state.open||{} });
+  Object.keys(state.subs).forEach(k => { if (!state.subs[k] || !state.subs[k].length) delete state.subs[k]; });
   // อัปเดตข้อมูล seed ทุกครั้ง แต่ไม่เอาตัวที่ผู้ใช้ลบไปคืน
   SEED.forEach(s => { const i = state.events.findIndex(x => x.id === s.id);
     if (i >= 0) state.events[i] = { ...s, going: state.events[i].going }; else if (!state.removed.includes(s.id)) state.events.push({...s}); });
@@ -663,14 +664,14 @@ function item({ id, title, meta, d, prize, note, warn, ai, done, skip, onDone, a
   const det = el("div", "detail");
   if (note) det.append(el("p", "", note));
   if (warn) det.append(el("p", "warn", "⚠ " + warn));
-  { const box = el("div", "subs"); const list = (state.subs = state.subs || {})[id] = (state.subs[id] || []);
+  { const box = el("div", "subs"); state.subs = state.subs || {}; const list = state.subs[id] || [];
     const draw = () => { box.innerHTML = "";
       list.forEach((st, i) => { const r = el("label", "sub" + (st.d ? " d" : "")); const c = el("input"); c.type = "checkbox"; c.checked = !!st.d; c.setAttribute("aria-label", st.t);
         c.onchange = () => { st.d = c.checked; save(); draw(); refreshSub(); };
         const x = el("button", "subx", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove step"); x.onclick = e => { e.preventDefault(); list.splice(i, 1); if (!list.length) delete state.subs[id]; save(); draw(); refreshSub(); };
         r.append(c, el("span", "", st.t), x); box.append(r); });
       const f = el("form", "subadd"); const inp = el("input"); inp.placeholder = "Add a step…"; inp.setAttribute("aria-label", "Add a step to " + title);
-      f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; (state.subs[id] = state.subs[id] || list).push({ t: v, d: false }); if (!list.includes(state.subs[id][0])) {} save(); draw(); refreshSub(); box.querySelector(".subadd input").focus(); };
+      f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; if (!state.subs[id]) state.subs[id] = list; list.push({ t: v, d: false }); save(); draw(); refreshSub(); box.querySelector(".subadd input").focus(); };
       f.append(inp); box.append(f); };
     draw(); box.addEventListener("click", e => e.stopPropagation()); det.append(box); }
   { const ta = el("textarea", "note"); ta.rows = 2; ta.placeholder = "Add a note…"; ta.value = (state.notes || {})[id] || ""; ta.setAttribute("aria-label", "Note for " + title);
